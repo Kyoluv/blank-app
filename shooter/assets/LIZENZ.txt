@@ -1,8 +1,11 @@
-Alle Modelle, Texturen und HDR-Panoramen in diesem Ordner stammen von Poly Haven (polyhaven.com)
+Modelle (außer Ordner weapons/), Texturen und HDR-Panoramen stammen von Poly Haven (polyhaven.com)
 und stehen unter CC0 1.0 (gemeinfrei). Für Musify verkleinert und vereinfacht.
 
 Modelle: street_lamp_01, covered_car, metal_trash_can, fire_hydrant, utility_box_01,
-concrete_road_barrier, wooden_crate_01, Barrel_01, bolt_action_rifle_7_62
+concrete_road_barrier, wooden_crate_01, Barrel_01
 Texturen: asphalt_02, pavement_02, red_brick, rectangular_facade_tiles, plastered_wall,
 corrugated_iron_02, concrete_wall_008
 HDRIs: cedar_bridge_sunset_2, modern_buildings_night, cobblestone_street_night, night_bridge
+
+Waffen (Ordner weapons/): aus dem Paket "Ultimate Gun Pack" von Quaternius (quaternius.com), CC0 1.0.
+rifle.glb = assaultrifle2-4, smg.glb = submachinegun-5, pistol.glb = pistol-4

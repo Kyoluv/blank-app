@@ -131,6 +131,10 @@ p{margin:0;line-height:1.55;color:var(--mut);max-width:62ch}
 #t-dash{right:calc(max(24px,env(safe-area-inset-right,0px)) + 142px);bottom:calc(env(safe-area-inset-bottom,0px) + 36px);width:76px;height:76px;font-size:13px}
 #t-pause{right:max(12px,env(safe-area-inset-right,0px));top:calc(env(safe-area-inset-top,0px) + 10px);width:50px;height:50px;font-size:15px}
 .thint{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 10px);font-family:var(--f-mono);font-size:11px;color:rgba(255,255,255,.55);text-shadow:0 1px 2px #000;white-space:nowrap}
+#wsel{position:absolute;right:max(14px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 200px);display:flex;flex-direction:column;gap:8px}
+#wsel .wbtn{position:static;border-radius:12px;width:96px;height:42px;font-size:12px;letter-spacing:.06em}
+#wsel .wbtn.on{border-color:var(--hot);background:rgba(255,61,154,.35)}
+#h-weapon{font-size:12px;letter-spacing:.12em;color:var(--cold)}
 #rotate{position:fixed;inset:0;z-index:30;background:rgba(8,8,12,.92);display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;font-family:var(--f-display);font-size:22px}
 
 /* ---------- Film ---------- */
@@ -156,6 +160,7 @@ p{margin:0;line-height:1.55;color:var(--mut);max-width:62ch}
   <div class="hud-tr">
     <div class="big" id="h-kills">0</div>
     <div style="font-size:11px">ABSCHÜSSE</div>
+    <div id="h-weapon">GEWEHR</div>
     <div id="combo"></div>
   </div>
   <div id="ring"></div><div id="cross"></div><div id="hitm">×</div>
@@ -170,6 +175,7 @@ p{margin:0;line-height:1.55;color:var(--mut);max-width:62ch}
   <button class="tbtn" id="t-dash" aria-label="Ausweichen">DASH</button>
   <button class="tbtn" id="t-fire" aria-label="Feuern">FEUER</button>
   <button class="tbtn" id="t-pause" aria-label="Pause">II</button>
+  <div id="wsel"><button class="tbtn wbtn on" data-w="gewehr">GEWEHR</button><button class="tbtn wbtn" data-w="mp">MP</button><button class="tbtn wbtn" data-w="pistole">PISTOLE</button></div>
   <div class="thint">Links: laufen · Rechts wischen: zielen · Feuer halten und ziehen: schießen und zielen</div>
 </div>
 
@@ -198,6 +204,7 @@ p{margin:0;line-height:1.55;color:var(--mut);max-width:62ch}
         <span><b>FEUER</b> halten und ziehen</span><span><b>DASH</b> ausweichen</span>
         <span><b>Pfeil oben</b> zeigt zum Signalmast</span><span><b>Auto-Laufen</b> folgt den Straßen dorthin</span>
         <span><b>PC</b> W A S D + Maus</span><span><b>PC</b> Shift ausweichen, Esc Pause</span>
+        <span><b>Waffen</b> Gewehr, MP, Pistole</span><span><b>Wechseln</b> Knöpfe rechts oder 1 2 3 / Mausrad</span>
       </div>
       <p class="note">Schüsse im Takt zählen doppelt. Ein Durchlauf hat 3 Kapitel mit je einem Song und einem neuen Viertel. Nach jedem Kapitel gibt es eine Lesepause.</p>
     </div>
@@ -438,6 +445,7 @@ class Music {
     this.lp = ctx.createBiquadFilter(); this.lp.type = 'lowpass'; this.lp.frequency.value = 20000; this.lp.Q.value = .7;
     this.bus.connect(this.lp); this.lp.connect(comp); comp.connect(this.master); this.master.connect(ctx.destination);
     this.extra = 0;
+    this.sfx = ctx.createGain(); this.sfx.gain.value = .9; this.sfx.connect(comp);
     this.dIn = ctx.createGain(); this.dIn.gain.value = .3;
     this.dly = ctx.createDelay(1.5); const fb = ctx.createGain(); fb.gain.value = .32;
     const dlp = ctx.createBiquadFilter(); dlp.type = 'lowpass'; dlp.frequency.value = 2500;
@@ -450,6 +458,16 @@ class Music {
   // Spiel -> Musik: wenig Leben = dumpfer Klang, viele Gegner = zusätzliche Percussion
   setMuffle(k){ this.lp.frequency.setTargetAtTime(20000 * Math.pow(900 / 20000, clamp(k, 0, 1)), this.ctx.currentTime, .25); }
   setIntensity(k){ this.extra = clamp(k, 0, 1); }
+  // Schussgeräusche je Waffe
+  shot(kind){
+    const c = this.ctx; if (c.state !== 'running') return;
+    const t = c.currentTime, k = {gewehr: [1, 1, 1600], mp: [.55, .55, 2400], pistole: [.7, .7, 2000]}[kind] || [1, 1, 1600];
+    this.noiseHit(t, 'lowpass', k[2] * 3, .6, .45 * k[0], .05 + .07 * k[1], this.sfx);
+    this.noiseHit(t + .008, 'highpass', 3500, .5, .12 * k[0], .04, this.sfx);
+    const o = c.createOscillator(), g = c.createGain();
+    o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(45, t + .1);
+    this.env(g, t, .55 * k[0], .002, .12); o.connect(g); g.connect(this.sfx); o.start(t); o.stop(t + .16);
+  }
   start(plan){
     this.stop();
     this.plan = plan; this.si = 0; this.step = 0; this.nextT = 0;
@@ -1319,7 +1337,9 @@ const MODEL_SPEC = {
   barrier: {file: 'concrete_road_barrier.glb', len: 2.0, cap: 500},
   crate:   {file: 'wooden_crate_01.glb', len: 1.2, cap: 400},
   barrel:  {file: 'Barrel_01.glb', h: 1.0, cap: 400},
-  rifle:   {file: 'bolt_action_rifle_7_62.glb', raw: true}
+  w_gewehr:  {file: 'weapons/rifle.glb', raw: true},
+  w_mp:      {file: 'weapons/smg.glb', raw: true},
+  w_pistole: {file: 'weapons/pistol.glb', raw: true}
 };
 const INST = {};
 // In der Claude-Ansicht liegen .glb/.hdr als Base64-Text daneben
@@ -1420,7 +1440,7 @@ async function loadAssets(onProgress){
       const tx = await Promise.all(names.map(nm => new Promise(res => tl.load(ASSETS.base + 'tex/' + nm + '.jpg', res, undefined, () => res(null)))));
       names.forEach((nm, i) => ASSETS.tex[nm] = tx[i]);
       onProgress && onProgress(keys.length + 1, keys.length + 1);
-      applyAssetTextures(); makeInstances(); attachRifle();
+      applyAssetTextures(); makeInstances(); attachWeapons();
       ASSETS.ready = Object.keys(INST).length > 0;
       if (ASSETS.ready) loadEnv(styleOfLook());
       return ASSETS.ready;
@@ -1440,14 +1460,40 @@ function loadEnv(style){
     envCache[style] = env; if (styleOfLook() === style){ scene.environment = env; hemi.intensity = look.hemiI * .45; }
   }, undefined, () => {})).catch(() => {});
 }
-// Echtes Gewehr in der Hand
-function attachRifle(){
-  const r = ASSETS.models.rifle; if (!r || !r.root) return;
-  const m = r.root; m.traverse(o => { if (o.isMesh){ o.material.envMapIntensity = .9; o.castShadow = false; } });
-  m.rotation.set(.02, Math.PI / 2 + .04, 0); m.scale.setScalar(.7); m.position.set(-.03, .05, .2);
-  gun.children.forEach(ch => { if (ch !== gun.userData.flash && ch !== gun.userData.light) ch.visible = false; });
-  gun.add(m); gun.userData.flash.position.z = -.62;
+// Waffen: Gewehr, Maschinenpistole, Pistole
+const WEAPONS = {
+  gewehr:  {name: 'Gewehr', key: 'Digit1', len: .66, rate: .26, dmg: 2, auto: false, spread: 0, kick: 1, pos: [.17, -.18, -.38], flash: -.62},
+  mp:      {name: 'MP', key: 'Digit2', len: .56, rate: .085, dmg: .7, auto: true, spread: .018, kick: .55, pos: [.15, -.16, -.33], flash: -.56},
+  pistole: {name: 'Pistole', key: 'Digit3', len: .18, rate: .19, dmg: 1.1, auto: false, spread: .006, kick: 1.4, pos: [.14, -.14, -.36], flash: -.3}
+};
+const W_ORDER = ['gewehr', 'mp', 'pistole'];
+const weaponModels = {};
+function attachWeapons(){
+  W_ORDER.forEach(k => {
+    const m = ASSETS.models['w_' + k]; if (!m || !m.root) return;
+    const root = m.root, W = WEAPONS[k];
+    const box3 = new THREE.Box3().setFromObject(root), size = box3.getSize(new THREE.Vector3()), c = box3.getCenter(new THREE.Vector3());
+    const sc = W.len / size.x;
+    root.traverse(o => { if (o.isMesh){ const mt = o.material; const col = mt.color.clone(); o.material = new THREE.MeshStandardMaterial({color: col.r < .02 ? new THREE.Color(.035, .037, .04) : col.multiplyScalar(1.6), metalness: .6, roughness: .42, envMapIntensity: .12}); o.castShadow = false; } });
+    const holder = new THREE.Group(); holder.add(root);
+    root.position.set(-c.x, -c.y, -c.z); holder.scale.setScalar(sc); holder.rotation.y = Math.PI / 2;
+    const g = new THREE.Group(); g.add(holder); g.position.z = -W.len * .18; g.visible = false;
+    gun.add(g); weaponModels[k] = g;
+  });
+  if (Object.keys(weaponModels).length) gun.children.forEach(ch => { if (ch !== gun.userData.flash && ch !== gun.userData.light && !Object.values(weaponModels).includes(ch)) ch.visible = false; });
+  setWeapon(player.weapon || 'gewehr', true);
 }
+function setWeapon(k, silent){
+  if (!WEAPONS[k]) return;
+  player.weapon = k; const W = WEAPONS[k];
+  Object.entries(weaponModels).forEach(([n, g]) => g.visible = n === k);
+  gun.userData.flash.position.z = W.flash; gun.userData.light.position.z = W.flash;
+  document.querySelectorAll('.wbtn').forEach(b => b.classList.toggle('on', b.dataset.w === k));
+  const hw = $('#h-weapon'); if (hw) hw.textContent = W.name.toUpperCase();
+  fireCd = Math.max(fireCd, .25);
+  if (!silent && run && music){ ev('weapon', {w: k}); banner(W.name.toUpperCase()); bannerT = .7; }
+}
+function nextWeapon(dir){ const i = W_ORDER.indexOf(player.weapon || 'gewehr'); setWeapon(W_ORDER[(i + (dir || 1) + 3) % 3]); }
 
 /* ---------------- Zustand & Einstellungen ---------------- */
 let ctx = null, music = null;
@@ -1569,6 +1615,7 @@ function chapterFacts(c){
     `Treffsicherheit ${acc} %, Spielweise: ${playStyle(s)}`,
     `Gefühl für den Takt: ${beat} % der Treffer saßen genau auf dem Beat, längste Serie im Takt: ${s.bestCombo}`,
     `Ausweichsprünge: ${s.dashes}`,
+    `Waffe: meist ${WEAPONS[Object.entries(s.wk || {gewehr: 1}).sort((a, b) => b[1] - a[1])[0][0]].name === 'MP' ? 'die Maschinenpistole' : 'das ' + WEAPONS[Object.entries(s.wk || {gewehr: 1}).sort((a, b) => b[1] - a[1])[0][0]].name}`.replace('das Pistole', 'die Pistole'),
     `Viertel: ${DISTRICT[ch.style].name}`,
     `Zurückgelegte Strecke zu Fuß: ${Math.round(s.dist || 0)} Meter`,
     plan.beacons && plan.beacons[c] && plan.beacons[c].reached ? `Den Signalmast des Viertels hat PULSE erreicht und eingeschaltet (nach ${Math.round(plan.beacons[c].at - ch.startT)} Sekunden)` : 'Den Signalmast des Viertels hat PULSE NICHT erreicht, das Viertel bleibt vorerst gefährdet'
@@ -1787,7 +1834,7 @@ function updateHud(t, mi, dt, locked){
 }
 
 /* ---------------- Spiel-Logik ---------------- */
-function newStats(){ return {kills:0, shots:0, hits:0, beatHits:0, damage:0, deaths:0, dashes:0, bestCombo:0, time:0, dist:0}; }
+function newStats(){ return {kills:0, shots:0, hits:0, beatHits:0, damage:0, deaths:0, dashes:0, bestCombo:0, time:0, dist:0, wk: {gewehr: 0, mp: 0, pistole: 0}}; }
 function chapterBands(p){ let z = 0; return p.chapters.map(ch => { const len = clamp((ch.endT - ch.startT) * 3.2, 180, 420); const b = {start: z, end: z - len}; z -= len; return b; }); }
 function setupCity(p, seed){
   p.bands = chapterBands(p);
@@ -1817,7 +1864,7 @@ function startRun(){
   run = {seed, styleKey, frames: [], events: [], stats: plan.chapters.map(newStats), total: {kills: 0, deaths: 0}, startedAt: new Date().toISOString(), shots: null};
   Object.assign(story, {world: null, briefing: null, radio: [], chapters: [], title: null, subtitle: ''});
   setupCity(plan, seed); applyLook(plan.chapters[0].style); autoPath = []; autoT = -99;
-  Object.assign(player, {x: 0, z: 0, yaw: 0, pitch: 0, hp: 100, alive: true, dashT: 0, dashCd: 0, inv: 0, respawn: 0});
+  Object.assign(player, {x: 0, z: 0, yaw: 0, pitch: 0, hp: 100, alive: true, dashT: 0, dashCd: 0, inv: 0, respawn: 0}); setWeapon(player.weapon || 'gewehr', true);
   enemies.forEach(e => scene.remove(e.mesh)); enemies = []; bolts = []; clearFx();
   nextId = 1; combo = 0; bestCombo = 0; recT = -1; lastBeatIdx = -1; lastEighth = -1; lastSegIdx = -1; spawnCd = 1; interShown = {}; hudSecKey = '';
   story.triggers = [];
@@ -1855,9 +1902,11 @@ function aimTarget(maxAng){
 }
 function fire(t, auto){
   if (!player.alive || fireCd > 0) return;
-  fireCd = .12; recoil = 1; flashT = .05;
+  const W = WEAPONS[player.weapon || 'gewehr'];
+  fireCd = W.rate; recoil = W.kick; flashT = .05;
+  if (music) music.shot(player.weapon || 'gewehr');
   const s = run.stats[musicAt(plan, t).ch]; s.shots++;
-  const o = eye(), d = lookDir(player.yaw, player.pitch);
+  const o = eye(), d = lookDir(player.yaw + (Math.random() - .5) * W.spread, player.pitch + (Math.random() - .5) * W.spread);
   let best = 90, hitE = null;
   for (const b of collidersAround(o[0] + d[0] * 45, o[2] + d[2] * 45, 48)){ const tt = rayBox(o, d, b); if (tt != null && tt < best) best = tt; }
   if (d[1] < -.001){ const tg = -o[1] / d[1]; if (tg < best) best = tg; }
@@ -1871,7 +1920,7 @@ function fire(t, auto){
   ev('shot', {a: muzzle.map(v => +v.toFixed(2)), b: end.map(v => +v.toFixed(2)), beat: onBeat ? 1 : 0, h: hitE ? 1 : 0});
   if (hitE){
     s.hits++; if (onBeat) s.beatHits++;
-    hitE.hp -= onBeat ? 2 + Math.min(combo, 6) * .25 : 1; hitT = .18; vibrate(12);
+    hitE.hp -= (onBeat ? 2 + Math.min(combo, 6) * .25 : 1) * W.dmg; hitT = .18; s.wk[player.weapon || 'gewehr'] += 1; vibrate(12);
     spawnSparks(end, onBeat);
     if (hitE.hp <= 0){
       s.kills++; run.total.kills++;
@@ -1977,7 +2026,7 @@ function updateGame(t, dt){
     }
     if (mi.name === 'break') player.hp = Math.min(100, player.hp + 14*dt);
     fireCd -= dt;
-    if (input.firing){ input.fireHeld -= dt; if (input.fireHeld <= 0){ fire(t, false); input.fireHeld = .16; } }
+    if (input.firing){ input.fireHeld -= dt; if (input.fireHeld <= 0){ const W = WEAPONS[player.weapon || 'gewehr']; fire(t, false); input.fireHeld = W.auto ? W.rate : W.rate * 1.5; } }
   }
   // Zielhilfe & Auto-Feuer
   const eighth = mi.seg.idx * 10000 + Math.floor(mi.inSeg / (mi.seg.stepDur * 2));
@@ -1989,7 +2038,7 @@ function updateGame(t, dt){
       const e = tg.e, ty = Math.atan2(-(e.x - player.x), -(e.z - player.z)), tp = Math.atan2(e.y - 1.6, Math.hypot(e.x - player.x, e.z - player.z));
       if (settings.assist){ const k = Math.min(1, dt * (input.firing ? 4 : 2.2)) * (1 - tg.ang / .14 * .5); player.yaw += wrapAng(ty - player.yaw) * k; player.pitch += (tp - player.pitch) * k; }
       if (tg.ang < .05) locked = e;
-      if (locked && settings.autofire && newEighth && !input.firing) fire(t, true);
+      if (locked && settings.autofire && newEighth && !input.firing && (WEAPONS[player.weapon || 'gewehr'].auto || eighth % 2 === 0)) fire(t, true);
     }
   }
   // Gegner
@@ -2044,8 +2093,9 @@ function updateGame(t, dt){
   camera.fov = 72 + (player.dashT > 0 ? 8 : 0); camera.updateProjectionMatrix();
   recoil = Math.max(0, recoil - dt * 10);
   gun.visible = player.alive;
-  gun.position.set(.17 + Math.cos(player.bob * .5) * .007 * moving, -.16 + Math.abs(Math.sin(player.bob * .5)) * .009 * moving - recoil * .008, -.34 + recoil * .035);
-  gun.rotation.x = recoil * .06;
+  const WP = WEAPONS[player.weapon || 'gewehr'].pos;
+  gun.position.set(WP[0] + Math.cos(player.bob * .5) * .007 * moving, WP[1] + Math.abs(Math.sin(player.bob * .5)) * .009 * moving - recoil * .008, WP[2] + recoil * .035);
+  gun.rotation.x = recoil * .07; gun.scale.setScalar(Object.keys(weaponModels).length ? 1 : .72);
   flashT -= dt; gun.userData.flash.visible = flashT > 0; gun.userData.flash.rotation.z = Math.random() * 3; gun.userData.light.intensity = flashT > 0 ? 3 : 0;
   gun.userData.strip.material.color.copy(palette.cold).multiplyScalar(.6 + pulse);
   followSun(player.x, player.z);
@@ -2171,11 +2221,14 @@ addEventListener('keydown', e => {
   input.keys[e.code] = true;
   if (mode === 'game'){
     if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') input.dash = true;
+    W_ORDER.forEach(k => { if (e.code === WEAPONS[k].key) setWeapon(k); });
+    if (e.code === 'KeyQ') nextWeapon(1);
     if (e.code === 'Space'){ fire(music.time(), false); e.preventDefault(); }
     if (e.code === 'KeyP' || (e.code === 'Escape' && noLock)) pauseGame();
   }
 });
 addEventListener('keyup', e => { input.keys[e.code] = false; });
+addEventListener('wheel', e => { if (mode === 'game') nextWeapon(e.deltaY > 0 ? 1 : -1); }, {passive: true});
 let drag = null;
 glCanvas.addEventListener('mousedown', e => {
   if (mode !== 'game' || isCoarse) return;
@@ -2206,6 +2259,7 @@ touchEl.addEventListener('touchstart', e => {
       if (btn.id === 't-fire'){ T.fire = {id: tc.identifier, x: tc.clientX, y: tc.clientY}; btn.classList.add('on'); fire(music.time(), false); input.firing = true; input.fireHeld = .25; }
       else if (btn.id === 't-dash'){ input.dash = true; btn.classList.add('on'); setTimeout(() => btn.classList.remove('on'), 150); }
       else if (btn.id === 't-pause') pauseGame();
+      else if (btn.dataset.w) setWeapon(btn.dataset.w);
       continue;
     }
     if (tc.clientX < innerWidth * .42 && !T.joy){
