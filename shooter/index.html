@@ -295,7 +295,7 @@ p{margin:0;line-height:1.55;color:var(--mut);max-width:62ch}
       <label class="toggle"><input type="checkbox" id="f-tts" checked> Erzählerstimme</label>
     </div>
     <div class="status" id="f-status"></div>
-    <p class="note">Die Aufnahme läuft in Echtzeit und speichert Bild, Musik und Untertitel als Videodatei. Die Erzählerstimme hörst du beim Abspielen, sie kommt aber noch nicht mit in die Datei.</p>
+    <p class="note" id="f-note">Die Aufnahme läuft in Echtzeit und speichert Bild, Musik, Erzählerstimme und Untertitel als Videodatei (WebM). Beim ersten Mal lädt die Erzählerstimme einmalig ca. 60 MB und spricht dann alle Sätze ein, das dauert etwa eine Minute.</p>
     <div class="row"><button class="ghost" id="btn-fback">Zurück zur Geschichte</button></div>
   </div>
 </section>
@@ -1812,6 +1812,7 @@ async function saveFile(filename, data, type){
   document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 5000);
 }
 if (!inClaude) $('#start-status').textContent = 'Hinweis: Die KI-Geschichte gibt es nur in der Claude-Version. Hier schreibt Echo aus einer Vorlage.';
+if (inClaude) $('#f-note').textContent = 'Die Aufnahme läuft in Echtzeit und speichert Bild, Musik und Untertitel als Videodatei. Die Claude-Stimme hörst du beim Abspielen, sie kommt aber nicht mit in die Datei. Einen Hörfilm mit Stimme exportierst du im Hub.';
 
 function withTimeout(p, ms){ return Promise.race([p, new Promise((_, rej) => setTimeout(() => rej({code: 'timeout'}), ms))]); }
 async function askJSON(prompt, tier, ms){
@@ -2684,12 +2685,12 @@ function drawPoster(){
   renderFrame();
   compose(0, true);
 }
-function playFilm(record){
+function playFilm(record, neural){
   if (!run || !run.frames.length) return;
   stopFilm(); ensureAudio();
   setupCity(plan, run.seed); applyLook(plan.chapters[0].style); clearFx(); film.beaconsOn = new Set();
   film.emap.forEach(m => scene.remove(m)); film.emap.clear();
-  Object.assign(film, {on: true, fi: 0, ei: 0, ri: 0, cut: -1, mode: 'crane', said: new Set(), subs: [], radioSub: null, ttsSub: null, ttsLines: {}, endAt: filmEnd() + 9, lastMi: -1, useTts: !!(tts && $('#f-tts').checked)});
+  Object.assign(film, {on: true, fi: 0, ei: 0, ri: 0, cut: -1, mode: 'crane', said: new Set(), subs: [], radioSub: null, ttsSub: null, ttsLines: {}, endAt: filmEnd() + 9, lastMi: -1, useNeural: !!neural, useTts: !neural && !!(tts && $('#f-tts').checked), voiceAt: 0, voiceSrcs: [], creditsAt: filmEnd(), titleSaid: false, vgainRec: false});
   avatar.visible = true; gun.visible = false;
   renderer.setSize(1280, 720, false); camera.aspect = 16/9; camera.updateProjectionMatrix();
   music.start(plan);
@@ -2703,7 +2704,8 @@ function playFilm(record){
       if (!film.adest){ film.adest = ctx.createMediaStreamDestination(); music.master.connect(film.adest); }
       film.adest.stream.getAudioTracks().forEach(tr => stream.addTrack(tr));
       film.chunks = []; film.mime = mt;
-      film.rec = new MediaRecorder(stream, {mimeType: mt, videoBitsPerSecond: 6e6});
+      if (film.vgain && !film.vgainRec){ film.vgain.connect(film.adest); film.vgainRec = true; }
+      film.rec = new MediaRecorder(stream, {mimeType: mt, videoBitsPerSecond: 3.5e6, audioBitsPerSecond: 128000});
       film.rec.ondataavailable = e => { if (e.data && e.data.size) film.chunks.push(e.data); };
       film.rec.onstop = saveFilm;
       film.rec.start(1000);
@@ -2715,6 +2717,8 @@ function stopFilm(){
   if (!film.on) return;
   film.on = false; music.stop(); music.fadeOut(.3);
   if (tts && film.useTts) try { tts.stop(); } catch(e){}
+  (film.voiceSrcs || []).forEach(sv => { try { sv.stop(); } catch(e){} }); film.voiceSrcs = [];
+  if (music) { music.master.gain.cancelScheduledValues(ctx.currentTime); }
   if (film.rec && film.rec.state !== 'inactive') film.rec.stop();
   avatar.visible = false;
   film.emap.forEach(m => scene.remove(m)); film.emap.clear(); clearFx();
@@ -2728,8 +2732,18 @@ async function saveFilm(){
   try { await saveFile(`${fileName(story.title || 'musify-film')}.${ext}`, blob); $('#f-status').textContent = 'Film gespeichert.'; }
   catch(e){ $('#f-status').textContent = e && e.code === 'declined' ? 'Speichern abgebrochen.' : 'Speichern hat nicht geklappt.'; }
 }
-$('#btn-fplay').onclick = () => playFilm(false);
-$('#btn-frec').onclick = () => playFilm(true);
+async function startFilm(record){
+  let neural = false;
+  if (!inClaude && $('#f-tts').checked){
+    ensureAudio();
+    ['#btn-fplay', '#btn-frec'].forEach(b => $(b).disabled = true);
+    neural = await prepareVoice(m => { $('#f-status').textContent = m; });
+    ['#btn-fplay', '#btn-frec'].forEach(b => $(b).disabled = false);
+  }
+  playFilm(record, neural);
+}
+$('#btn-fplay').onclick = () => startFilm(false);
+$('#btn-frec').onclick = () => startFilm(true);
 $('#btn-fstop').onclick = () => stopFilm();
 $('#btn-fback').onclick = () => { stopFilm(); mode = 'end'; resize(); show('#scr-end'); onStoryChange(); };
 
@@ -2744,9 +2758,52 @@ function frameAt(t){
   return {a, b, k: b.t > a.t ? clamp((t - a.t) / (b.t - a.t), 0, 1) : 0};
 }
 function enemyPos(fr, id){ for (let i = 0; i < fr.e.length; i += 5) if (fr.e[i] === id) return [fr.e[i+2], fr.e[i+3], fr.e[i+4]]; return null; }
+// KI-Erzählerstimme auf dem Gerät (Musify-Stimme „Thorsten“), deren Ton mit in die Filmdatei kommt
+const NEURAL = {mod: null, id: 'de_DE-thorsten-medium', bufs: {}};
+function filmLines(){
+  const L = [];
+  if (story.title) L.push({key: 'title', text: story.title + (story.subtitle ? '. ' + story.subtitle : '')});
+  story.chapters.forEach((ch, c) => { if (ch && ch.text) sentences(ch.text).forEach((text, i) => L.push({key: c + '-' + i, text})); });
+  return L;
+}
+async function prepareVoice(prog){
+  if (inClaude) return false;
+  try {
+    NEURAL.mod = NEURAL.mod || await import('../vits-web.js?v=97');
+    let have = []; try { have = await NEURAL.mod.stored(); } catch(e){}
+    if (!have.includes(NEURAL.id)) await NEURAL.mod.download(NEURAL.id, p => prog(`Erzählerstimme wird einmalig geladen: ${p.total ? Math.round(p.loaded * 100 / p.total) : '…'} % (ca. 60 MB)`));
+    const L = filmLines(); let n = 0;
+    for (const l of L){
+      n++; if (NEURAL.bufs[l.key + '|' + l.text]) continue;
+      prog(`Erzähler spricht Satz ${n} von ${L.length} ein …`);
+      const blob = await NEURAL.mod.predict({text: l.text, voiceId: NEURAL.id});
+      NEURAL.bufs[l.key + '|' + l.text] = await ctx.decodeAudioData(await blob.arrayBuffer());
+    }
+    return true;
+  } catch(e){ prog('Die Erzählerstimme ließ sich nicht laden. Der Film läuft ohne Stimme.'); return false; }
+}
+// Sätze nacheinander abspielen; die Musik wird dabei leiser
+function speakNeural(items, t){
+  if (!film.vgain){ film.vgain = ctx.createGain(); film.vgain.gain.value = 1.1; film.vgain.connect(ctx.destination); }
+  if (film.adest && !film.vgainRec){ film.vgain.connect(film.adest); film.vgainRec = true; }
+  let at = Math.max(t, film.voiceAt || 0);
+  const mg = music.master.gain;
+  items.forEach(({text, key}) => {
+    const buf = NEURAL.bufs[key + '|' + text]; if (!buf) return;
+    const src = ctx.createBufferSource(); src.buffer = buf; src.connect(film.vgain);
+    const when = music.t0 + at; src.start(Math.max(ctx.currentTime, when)); film.voiceSrcs.push(src);
+    mg.setTargetAtTime(.42, when - .05, .08); mg.setTargetAtTime(.85, when + buf.duration + .1, .35);
+    film.subs.push({text, t0: at, dur: buf.duration + .3, who: 'Erzähler'});
+    at += buf.duration + .45;
+  });
+  film.voiceAt = at;
+  film.creditsAt = Math.max(filmEnd(), at);
+  film.endAt = film.creditsAt + 9;
+}
 function narrate(c, t){
   const ch = story.chapters[c]; if (!ch || !ch.text) return;
   const S = sentences(ch.text);
+  if (film.useNeural){ speakNeural(S.map((text, i) => ({text, key: c + '-' + i})), t); return; }
   if (film.useTts){
     film.ttsLines = {};
     const lines = S.map((text, i) => { const id = `f${c}-${i}`; film.ttsLines[id] = text; return {text, voice: 'rounded', language: 'de', id}; });
@@ -2789,6 +2846,7 @@ function filmStep(t, dt){
   // Musik, Licht, Erzähler
   const mi = musicAt(plan, Math.min(t, plan.total - .01));
   if (mi.seg.idx !== film.lastMi){ film.lastMi = mi.seg.idx; if (mi.seg.i === 0) applyLook(plan.chapters[mi.ch].style); }
+  if (film.useNeural && !film.titleSaid && t >= 1.2){ film.titleSaid = true; if (story.title) speakNeural([{key: 'title', text: story.title + (story.subtitle ? '. ' + story.subtitle : '')}], t); }
   plan.chapters.forEach((ch, c) => { const at = ch.startT + (c === 0 ? 7 : 4.5); if (t >= at && t < ch.endT && !film.said.has(c)){ film.said.add(c); narrate(c, t); } });
   const pulse = t < plan.total ? kickPulse(plan, t) : 0;
   pulseWorld(pulse, t < plan.total ? mi.energy : .2, mi.name);
@@ -2873,7 +2931,7 @@ function compose(t, poster){
     const a = ch.startT + (c === 0 ? 6.5 : 0), b = a + 4;
     if (t > a && t < b && story.chapters[c]) card(fade(t, a, b), `Kapitel ${c + 1}`, story.chapters[c].title);
   });
-  const fe = filmEnd();
+  const fe = film.creditsAt || filmEnd();
   if (t > fe + .5){
     const k = clamp((t - fe - .5) / 1.5, 0, 1);
     fctx.globalAlpha = k; fctx.fillStyle = 'rgba(0,0,0,.85)'; fctx.fillRect(0, 0, W, H);
