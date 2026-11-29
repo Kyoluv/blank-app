@@ -1322,6 +1322,14 @@ const MODEL_SPEC = {
   rifle:   {file: 'bolt_action_rifle_7_62.glb', raw: true}
 };
 const INST = {};
+// In der Claude-Ansicht liegen .glb/.hdr als Base64-Text daneben
+async function assetUrl(file){
+  if (!ASSETS.b64) return ASSETS.base + file;
+  const r = await fetch(ASSETS.base + file + '.txt'); if (!r.ok) throw new Error('missing ' + file);
+  const b = atob((await r.text()).trim()), u8 = new Uint8Array(b.length);
+  for (let i = 0; i < b.length; i++) u8[i] = b.charCodeAt(i);
+  return URL.createObjectURL(new Blob([u8]));
+}
 function loadScript(src){ return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); }
 function mergeByMaterial(root, scale, offset){
   const groups = new Map();
@@ -1401,12 +1409,13 @@ async function loadAssets(onProgress){
   if (ASSETS.loading) return ASSETS.loading;
   ASSETS.loading = (async () => {
     try {
-      const probe = await fetch(ASSETS.base + MODEL_SPEC.lamp.file, {method: 'HEAD'});
+      ASSETS.b64 = !!(window.claude && window.claude.use);
+      const probe = await fetch(ASSETS.base + MODEL_SPEC.lamp.file + (ASSETS.b64 ? '.txt' : ''), {method: 'HEAD'});
       if (!probe.ok) return false;
       if (!THREE.GLTFLoader) await loadScript('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js');
       if (!THREE.RGBELoader) await loadScript('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/RGBELoader.js').catch(() => {});
       const loader = new THREE.GLTFLoader(), keys = Object.keys(MODEL_SPEC); let n = 0;
-      await Promise.all(keys.map(k => new Promise(res => loader.load(ASSETS.base + MODEL_SPEC[k].file, g => { try { ASSETS.models[k] = prepModel(k, g.scene); } catch(e){} onProgress && onProgress(++n, keys.length + 1); res(); }, undefined, () => res()))));
+      await Promise.all(keys.map(k => new Promise(async res => loader.load(await assetUrl(MODEL_SPEC[k].file).catch(() => ''), g => { try { ASSETS.models[k] = prepModel(k, g.scene); } catch(e){} onProgress && onProgress(++n, keys.length + 1); res(); }, undefined, () => res()))));
       const tl = new THREE.TextureLoader(), names = ['road_diff', 'road_nor', 'walk_diff', 'walk_nor', 'brick_diff', 'office_diff', 'plaster_diff', 'iron_diff', 'concrete_diff'];
       const tx = await Promise.all(names.map(nm => new Promise(res => tl.load(ASSETS.base + 'tex/' + nm + '.jpg', res, undefined, () => res(null)))));
       names.forEach((nm, i) => ASSETS.tex[nm] = tx[i]);
@@ -1426,10 +1435,10 @@ function loadEnv(style){
   if (!ASSETS.ready || !THREE.RGBELoader) return;
   if (envCache[style]){ scene.environment = envCache[style] === 'x' ? null : envCache[style]; if (scene.environment) hemi.intensity = look.hemiI * .45; return; }
   envCache[style] = 'x';
-  new THREE.RGBELoader().setDataType(THREE.UnsignedByteType).load(ASSETS.base + 'hdri/' + style + '.hdr', tex => {
+  assetUrl('hdri/' + style + '.hdr').then(url => new THREE.RGBELoader().setDataType(THREE.UnsignedByteType).load(url, tex => {
     const pm = new THREE.PMREMGenerator(renderer); const env = pm.fromEquirectangular(tex).texture; tex.dispose(); pm.dispose();
     envCache[style] = env; if (styleOfLook() === style){ scene.environment = env; hemi.intensity = look.hemiI * .45; }
-  }, undefined, () => {});
+  }, undefined, () => {})).catch(() => {});
 }
 // Echtes Gewehr in der Hand
 function attachRifle(){
