@@ -2240,6 +2240,33 @@ addEventListener('touchstart', () => { if (!isCoarse){ isCoarse = true; document
 /* ---------------- Realfilm-Drehbuch ---------------- */
 $('#btn-shots').onclick = () => { mode = 'shots'; show('#scr-shots'); $('#scr-shots').scrollTop = 0; $('#s-title').textContent = story.title || 'Drehbuch'; if (run.shots) renderShots(); else makeShots(); };
 $('#btn-sback').onclick = () => { mode = 'end'; show('#scr-end'); onStoryChange(); };
+// Vorlage ohne KI: 8 Einstellungen pro Kapitel, gebaut aus Viertel, Musikverlauf und dem, was wirklich passiert ist
+const SHOT_PLACE = {
+  synth:  {en: 'a neon-lit downtown street at dusk, shop fronts with warm glowing windows, old cast-iron street lamps, tarp-covered parked cars, wet asphalt reflecting pink and cyan neon', cover: 'a tarp-covered parked car', de: 'Neon-Innenstadt in der Dämmerung'},
+  techno: {en: 'a harbor industrial yard at night, stacked rusty shipping containers, corrugated metal warehouses, concrete road barriers, sodium street lights in light fog', cover: 'a stack of rusty shipping containers', de: 'Hafen-Industriegebiet bei Nacht'},
+  phonk:  {en: 'a run-down garage district at night, brick buildings with rolled-down metal shutters, a parking lot full of tarp-covered cars, red neon signs, steam rising from a manhole', cover: 'a concrete road barrier', de: 'Garagenviertel bei Nacht'},
+  dnb:    {en: 'a canyon of glass high-rises in heavy rain at night, wet mirror-like streets, puddles, rain streaks glowing in the street lamp light', cover: 'a utility box at the corner of a glass tower', de: 'Hochhausschluchten im Regen'}
+};
+function templateShots(c, bible){
+  const ch = plan.chapters[c], st = run.stats[c], P = SHOT_PLACE[ch.style], pulse = bible.pulse, drones = bible.drones, look = bible.look;
+  const text = story.chapters[c] ? sentences(story.chapters[c].text) : [];
+  const say = i => text.length ? 'Erzähler: ' + text[Math.min(text.length - 1, Math.floor(i * text.length / 8))] : 'Musik';
+  const radio = story.radio.filter(l => l.ch === c).map(l => l.text);
+  const beacon = plan.beacons && plan.beacons[c] && plan.beacons[c].reached, died = st.deaths > 0, many = st.kills >= 8;
+  const S = (dauer, bild, prompt, ton) => ({dauer, bild, prompt: `Realistic live-action cinematic shot. ${prompt} ${look}. No text on screen.`, ton});
+  return [
+    S(6, `Totale von oben: ${P.de}, still und verlassen, die Lichter flackern.`, `Slow aerial establishing shot descending over ${P.en}. The streets are empty and silent, some lights flicker and die. 24mm lens, slow crane down.`, say(0)),
+    S(6, 'PULSE läuft wachsam den Gehweg entlang, von hinten gefilmt.', `Medium tracking shot from behind: ${pulse} walks along the sidewalk in ${P.en}, scanning the dark windows, rifle lowered. Steadicam, 35mm lens, shallow depth of field.`, say(1)),
+    S(5, 'Untersicht zwischen den Gebäuden: die Drohnen senken sich aus dem Himmel.', `Low-angle shot looking up between buildings at night: ${drones} descend from the dark sky in formation, red sensor eyes glowing, rotor wash blowing dust and rain. Slow tilt down, 18mm lens.`, 'Rotorensummen, der Beat setzt ein'),
+    S(5, 'PULSE in Deckung, feuert in kurzen Salven im Takt der Musik.', `Handheld close-up: ${pulse} takes cover behind ${P.cover} and fires short rhythmic bursts, muzzle flashes lighting the face, shell casings bouncing on wet asphalt. Shaky handheld, 50mm lens.`, 'Schüsse im Takt, Bass'),
+    S(5, many ? 'Zeitlupe: eine Drohne explodiert über der Straße.' : 'Eine Drohne rast knapp über PULSE hinweg.', many ? `Slow-motion medium shot: one of ${drones} explodes above the street in sparks and smoke, debris raining down onto the asphalt and the tarp-covered cars. 120fps look, 85mm lens.` : `Fast whip-pan: one of ${drones} sweeps low over the street, ${pulse} ducks behind cover as red bolts hit the wall. Handheld, motion blur.`, many ? 'Explosion, dann Stille' : 'Surren, Einschläge'),
+    S(6, 'Ruhige Nahaufnahme im Break: PULSE atmet schwer und hört über den Ohrhörer zu.', `Quiet close-up portrait in a sudden silence: ${pulse} breathing heavily, neon and street lamp reflections on the face, touching the wireless earpiece and listening. Static camera, 85mm lens, soft background bokeh.`, radio.length ? 'ECHO (Funk): ' + radio[radio.length - 1] : say(5)),
+    died ? S(6, 'PULSE wird getroffen, bricht zusammen und rappelt sich wieder auf.', `Dramatic medium shot: ${pulse} is hit by a red energy bolt and collapses onto the wet asphalt, the rifle sliding away, then slowly pushes up and gets back on the feet. Handheld, slight slow motion.`, 'ECHO: „Ich hol dich zurück.“')
+         : S(5, 'PULSE sprintet über einen Zebrastreifen und weicht roten Schüssen aus.', `Tracking side shot: ${pulse} sprints across a crosswalk in ${P.en}, dodging red energy bolts that spark on the asphalt. Fast dolly alongside, 35mm lens.`, 'Drop, schneller Beat'),
+    beacon ? S(7, 'PULSE erreicht den Signalmast, ein Lichtstrahl schießt in den Himmel, die Fenster gehen wieder an.', `Wide shot at an intersection: ${pulse} reaches a tall steel signal mast; a beam of cyan light shoots into the sky and the windows of the surrounding buildings light up one by one. Slow push in, 24mm lens.`, say(7))
+           : S(7, 'Der Signalmast in der Ferne bleibt dunkel, PULSE steht allein auf der Straße.', `Wide shot: in the distance a tall steel signal mast stays dark; ${pulse} stands alone in the middle of the street while the last lights go out around them. Slow pull back, 24mm lens.`, say(7))
+  ];
+}
 async function makeShots(){
   const sh = run.shots = {bible: null, chapters: [], done: false};
   const status = $('#s-status');
@@ -2249,8 +2276,8 @@ async function makeShots(){
   if (!sh.bible || !sh.bible.pulse) sh.bible = {
     pulse: 'a lean courier in their late twenties, short dark hair, light stubble, worn charcoal tactical jacket with a faint cyan light strip along the collar, black cargo pants, scuffed boots, compact matte-black rifle, wireless earpiece',
     echo: 'a sound engineer in her forties, headphones around her neck, grey hoodie, rings on her fingers, lit by mixing-desk lights in a cramped basement studio full of cables',
-    drones: 'matte grey quadcopter combat drones the size of a suitcase, four spinning rotors, a single red sensor eye, small underslung gun, heavy versions twice as large with yellow armor pods',
-    city: 'a realistic modern city at dusk and night: wet asphalt streets with crosswalks and parked cars, shop fronts, street lamps and traffic lights, neon signs, shipping containers in harbor yards, glass high-rises in rain',
+    drones: 'matte grey quadcopter combat drones the size of a suitcase with four spinning rotors, a single red sensor eye and a small underslung gun',
+    city: [...new Set(story.chapters.map((c, i) => c && SHOT_PLACE[plan.chapters[i].style].en).filter(Boolean))].join('; '),
     look: 'shot on anamorphic lenses, 2.39:1, handheld when tense, dusk light mixed with neon, teal and amber grading, subtle film grain, realistic live-action'
   };
   renderShots();
@@ -2260,7 +2287,7 @@ async function makeShots(){
     const p = `Aussehen (immer so verwenden):\nPULSE: ${sh.bible.pulse}\nECHO: ${sh.bible.echo}\nDrohnen: ${sh.bible.drones}\nOrt: ${sh.bible.city}\nFilmlook: ${sh.bible.look}\nSoundtrack dieses Kapitels: ${STYLES[plan.chapters[c].style].name}, Stimmung ${LOOK[plan.chapters[c].style].mood}.\n\nKapitel ${c + 1} "${ch.title}":\n${ch.text}\n\nAufgabe: Zerlege dieses Kapitel in 8 Filmeinstellungen von je 5 bis 8 Sekunden, die zusammen das Kapitel erzählen. Abwechslung bei Einstellungsgrößen (Totale, Halbnah, Nah, Detail) und Kamerabewegung.\nFür jede Einstellung:\n- "dauer": Sekunden\n- "bild": was man sieht, Deutsch, 1 bis 2 Sätze\n- "prompt": Anweisung für eine Text-zu-Video-KI auf Englisch, 60 bis 90 Wörter: realistic live-action cinematic shot; Motiv, Handlung, Ort, Kamera, Objektiv, Licht, Stimmung. Wenn PULSE, ECHO oder Drohnen vorkommen, schreibe ihre Aussehensbeschreibung jedes Mal vollständig hinein. Kein Text im Bild.\n- "ton": was man hört, Deutsch (Erzählersatz aus dem Kapitel, Funkspruch oder Geräusch)\nAntworte NUR mit JSON: {"shots":[{"dauer":6,"bild":"...","prompt":"...","ton":"..."}]}`;
     let shots = null;
     try { const r = await askJSON(p, 'default', 150000); if (r && Array.isArray(r.shots)) shots = r.shots; } catch(e){}
-    if (!shots) shots = sentences(ch.text).slice(0, 8).map((s, i) => ({dauer: 6, bild: s, ton: `Erzähler: ${s}`, prompt: `Realistic live-action cinematic shot, ${i % 2 ? 'medium close-up' : 'wide shot'}. ${sh.bible.pulse}, in ${sh.bible.city}. ${sh.bible.look}.`}));
+    if (!shots) shots = templateShots(c, sh.bible);
     sh.chapters[c] = shots.map(s => ({dauer: +s.dauer || 6, bild: String(s.bild || ''), prompt: String(s.prompt || ''), ton: String(s.ton || '')}));
     renderShots();
   }
