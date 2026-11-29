@@ -206,7 +206,7 @@ p{margin:0;line-height:1.55;color:var(--mut);max-width:62ch}
         <span><b>PC</b> W A S D + Maus</span><span><b>PC</b> Shift ausweichen, Esc Pause</span>
         <span><b>Waffen</b> Gewehr, MP, Pistole</span><span><b>Wechseln</b> Knöpfe rechts oder 1 2 3 / Mausrad</span>
       </div>
-      <p class="note">Schüsse im Takt zählen doppelt. Ein Durchlauf hat 3 Kapitel mit je einem Song und einem neuen Viertel. Nach jedem Kapitel gibt es eine Lesepause.</p>
+      <p class="note">Schüsse im Takt zählen doppelt und spielen Töne in den Song. Ein Durchlauf hat 3 Kapitel mit je einem Song und einem neuen Viertel. Nach jedem Kapitel gibt es eine Lesepause.</p>
     </div>
   </div>
 </section>
@@ -258,6 +258,14 @@ p{margin:0;line-height:1.55;color:var(--mut);max-width:62ch}
       <div class="row"><button class="go" id="btn-film">Hörfilm öffnen</button><button class="ghost" id="btn-shots">Realfilm-Drehbuch</button></div>
       <div class="status" id="e-status"></div>
     </div>
+    <div class="card">
+      <div class="speaker">Dein Song</div>
+      <p>Die Musik dieses Durchlaufs, mit allen Tönen, die du im Takt geschossen hast. Jeder Durchlauf klingt anders.</p>
+      <p class="note" id="song-info"></p>
+      <p class="note" id="song-notes"></p>
+      <button class="go" id="btn-song">Song exportieren</button>
+      <div class="status" id="song-status"></div>
+    </div>
     <div class="row"><button class="ghost" id="btn-again">Neuer Durchlauf</button><button class="ghost" id="btn-json">Durchlauf als Daten speichern</button></div>
   </div>
 </section>
@@ -306,124 +314,158 @@ function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a
 function hash(n){n=Math.imul(n^0x9e3779b9,0x85ebca6b);n^=n>>>13;n=Math.imul(n,0xc2b2ae35);n^=n>>>16;return (n>>>0)/4294967296;}
 const cap = name => (window.claude && window.claude.use) ? window.claude.use(name).catch(() => null) : Promise.resolve(null);
 
-/* ---------------- Stile ---------------- */
+
+/* ---------------- Stile: Grundcharakter, aus dem jeder Song neu gewürfelt wird ---------------- */
 const STYLES = {
-  synth:  {name:'80er Synthwave', bpm:108, root:45, kick:'x...x...x...x...', snare:'....x.......x...', hat:'..x...x...x...x.', bass:'eighth', lead:'sawtooth', hot:'#ff3d9a', cold:'#38e6ff', sky:'#13061f', fog:'#2a0d3d'},
-  techno: {name:'Techno',         bpm:128, root:43, kick:'x...x...x...x...', snare:'....x.......x...', hat:'..x...x...x...x.', bass:'acid',   lead:'square',   hot:'#ffb020', cold:'#4d7cff', sky:'#05060c', fog:'#141a2e'},
-  phonk:  {name:'Drift-Phonk',    bpm:140, root:41, kick:'x.....x...x.....', snare:'........x.......', hat:'x.x.x.x.x.x.x.x.', bass:'808',    lead:'triangle', hot:'#ff4b2b', cold:'#b06bff', sky:'#0d0508', fog:'#2a0a12'},
-  dnb:    {name:'Drum & Bass',    bpm:172, root:44, kick:'x.........x.....', snare:'....x.......x...', hat:'x.x.x.x.x.x.x.x.', bass:'reese',  lead:'sawtooth', hot:'#2bffd5', cold:'#ff2bd0', sky:'#030a10', fog:'#062030'}
+  synth:  {name: '80er Synthwave', bpm: [98, 118],  hot: '#ff3d9a', cold: '#38e6ff',
+           kicks: ['x...x...x...x...', 'x...x...x..x....', 'x.....x.x...x...'], snares: ['....x.......x...', '....x.......x..x'], hats: ['..x...x...x...x.', 'x.x.x.x.x.x.x.x.', '..x.x.x...x.x.x.'],
+           basses: ['eighth', 'arp8', 'pulse', 'sub'], leads: ['saw', 'square', 'fm', 'sine'], chords: ['pad', 'stab', 'keys', 'pluck'], modes: ['aeolian', 'dorian', 'ionian', 'mixolydian', 'lydian']},
+  techno: {name: 'Techno', bpm: [122, 138], hot: '#ffb020', cold: '#4d7cff',
+           kicks: ['x...x...x...x...', 'x...x...x...x..x', 'x...x..xx...x...'], snares: ['....x.......x...', '........x.......', '....x..x....x...', '..........x.....'], hats: ['..x...x...x...x.', 'xxxxxxxxxxxxxxxx', '.xx..xx..xx..xx.'],
+           basses: ['acid', 'offbeat', 'rolling', 'pulse'], leads: ['pluck', 'fm', 'square', 'bell'], chords: ['stab', 'none', 'pluck', 'pad'], modes: ['phrygian', 'aeolian', 'dorian', 'harmonic']},
+  phonk:  {name: 'Drift-Phonk', bpm: [128, 152], hot: '#ff4b2b', cold: '#b06bff',
+           kicks: ['x.....x...x.....', 'x.....x.x.......', 'x..x......x.....'], snares: ['........x.......', '....x.......x...'], hats: ['x.x.x.x.x.x.x.x.', 'x.xxx.x.x.xxx.x.', 'xxx.x.xxx.x.x.x.'],
+           basses: ['808', '808slide', 'sub'], leads: ['bell', 'fm', 'sine', 'square'], chords: ['keys', 'none', 'pad', 'stab'], modes: ['phrygian', 'harmonic', 'aeolian']},
+  dnb:    {name: 'Drum & Bass', bpm: [164, 178], hot: '#2bffd5', cold: '#ff2bd0',
+           kicks: ['x.........x.....', 'x.........x..x..', 'x.....x...x.....', 'x.x.......x.....'], snares: ['....x.......x...', '....x..x....x...', '....x.......x.x.'], hats: ['x.x.x.x.x.x.x.x.', 'x.xxx.x.x.xxx.x.', '..x...x...x...x.'],
+           basses: ['reese', 'sub', 'wobble', 'rolling'], leads: ['sine', 'saw', 'pluck', 'fm'], chords: ['pad', 'stab', 'keys', 'none'], modes: ['aeolian', 'dorian', 'harmonic', 'phrygian']}
 };
-STYLES.synth.stab = null;               STYLES.synth.leadKind = 'saw';
-STYLES.techno.stab = '...x..x....x..x.';  STYLES.techno.leadKind = 'pluck';
-STYLES.phonk.stab = null;               STYLES.phonk.leadKind = 'fm';
-STYLES.dnb.stab = 'x.....x...x.....';   STYLES.dnb.leadKind = 'sine';
 const STYLE_CHOICES = [
-  {key:'setlist', name:'Setlist', sub:'3 Stile, jedes Mal neu gemischt'},
-  {key:'synth', name:'80er Synthwave', sub:'108 BPM'},
-  {key:'techno', name:'Techno', sub:'128 BPM'},
-  {key:'phonk', name:'Drift-Phonk', sub:'140 BPM'},
-  {key:'dnb', name:'Drum & Bass', sub:'172 BPM'}
+  {key: 'setlist', name: 'Setlist', sub: '3 Stile, jedes Mal neu gemischt'},
+  {key: 'synth', name: '80er Synthwave', sub: '98–118 BPM'},
+  {key: 'techno', name: 'Techno', sub: '122–138 BPM'},
+  {key: 'phonk', name: 'Drift-Phonk', sub: '128–152 BPM'},
+  {key: 'dnb', name: 'Drum & Bass', sub: '164–178 BPM'}
 ];
-const SECT_DE = {intro:'Intro', strophe:'Strophe', aufbau:'Aufbau', drop:'Drop', break:'Break', bridge:'Bridge', outro:'Outro'};
-// Mehrere Songformen, damit nicht jedes Kapitel gleich gebaut ist
+const MODES = {aeolian: [0,2,3,5,7,8,10], dorian: [0,2,3,5,7,9,10], phrygian: [0,1,3,5,7,8,10], harmonic: [0,2,3,5,7,8,11], mixolydian: [0,2,4,5,7,9,10], lydian: [0,2,4,6,7,9,11], ionian: [0,2,4,5,7,9,11]};
+const MODE_DE = {aeolian: 'Moll', dorian: 'Dorisch', phrygian: 'Phrygisch', harmonic: 'Harmonisch Moll', mixolydian: 'Mixolydisch', lydian: 'Lydisch', ionian: 'Dur'};
+const SECT_DE = {intro: 'Intro', strophe: 'Strophe', aufbau: 'Aufbau', drop: 'Drop', break: 'Break', bridge: 'Bridge', outro: 'Outro'};
 const FORMS = [
   [['intro',4],['strophe',8],['aufbau',4],['drop',8],['break',4],['aufbau',4],['drop',8],['outro',4]],
   [['intro',4],['strophe',8],['aufbau',4],['drop',8],['bridge',4],['strophe',4],['aufbau',4],['drop',8],['outro',4]],
   [['intro',2],['aufbau',4],['drop',8],['break',4],['strophe',8],['aufbau',4],['drop',8],['outro',4]],
-  [['intro',4],['strophe',4],['bridge',4],['aufbau',4],['drop',8],['break',4],['aufbau',2],['drop',8],['outro',2]]
+  [['intro',4],['strophe',4],['bridge',4],['aufbau',4],['drop',8],['break',4],['aufbau',2],['drop',8],['outro',2]],
+  [['intro',4],['drop',4],['strophe',8],['aufbau',4],['drop',8],['break',2],['bridge',4],['aufbau',4],['drop',8],['outro',4]]
 ];
 const CHAPTERS = window.__MS_CHAPTERS || 3;
-const MASK = {
-  intro:  {kick:0, snare:0, hat:.5, bass:0, pad:.7, lead:0},
-  strophe:{kick:1, snare:.7, hat:.8, bass:1, pad:.6, lead:.35},
-  aufbau: {kick:1, snare:'roll', hat:1, bass:.6, pad:.8, lead:0, riser:1},
-  drop:   {kick:1, snare:1, hat:1, bass:1, pad:.9, lead:1},
-  break:  {kick:0, snare:0, hat:0, bass:0, pad:1, lead:.5},
-  bridge: {kick:.8, snare:.7, hat:.5, bass:.8, pad:.8, lead:.4, half:true},
-  outro:  {kick:.8, snare:0, hat:.5, bass:.5, pad:.8, lead:0}
-};
-const kickPat = (st, m) => m.half ? 'x.........x.....' : st.kick;
-const BASE_ENERGY = {intro:.25, strophe:.5, aufbau:.6, drop:1, break:.12, bridge:.4, outro:.3};
-const SCALE = [0,2,3,5,7,8,10];
-const PROGS = [[0,5,2,6],[0,6,5,6],[0,3,5,4],[5,3,0,4],[0,5,3,4],[3,4,0,0]];
+const BASE_ENERGY = {intro: .25, strophe: .5, aufbau: .6, drop: 1, break: .12, bridge: .4, outro: .3};
+const PROGS = [[0,5,3,4],[0,3,4,3],[5,3,0,4],[0,2,3,4],[0,4,5,3],[0,6,5,6],[0,2,6,3],[5,6,0,0],[0,5,2,6],[3,4,0,5],[0,1,0,6],[0,3,0,4],[3,0,4,5],[0,0,3,3],[0,6,3,4],[5,4,3,4]];
 const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
-const degMidi = (root, d) => root + SCALE[((d % 7) + 7) % 7] + 12 * Math.floor(d / 7);
+const degMidi = (root, d, sc) => root + sc[((d % 7) + 7) % 7] + 12 * Math.floor(d / 7);
 
+/* ---- Würfel-Helfer ---- */
+function mutate(p, rng, amt, keepFirst){
+  return p.split('').map((ch, i) => (i === 0 && keepFirst) ? ch : ch === 'x' ? (rng() < amt / 5 ? '.' : 'x') : (rng() < amt / 4 ? 'x' : '.')).join('');
+}
+function bassRhythm(rng){
+  const T = ['x.x.x.x.x.x.x.x.', 'x..x..x.x..x..x.', 'x...x.x.x...x.x.', '.x.x.x.x.x.x.x.x', 'x..xx..xx..x.x..', 'x.......x.......', 'x..x..x...x..x..', 'xx.x.x.xxx.x.x.x'];
+  return mutate(T[Math.floor(rng() * T.length)], rng, .2, true).split('').map(c => c === 'x' && rng() < .2 ? 'o' : c).join('');
+}
+function makeMotif(rng, mode){
+  // mode: 'calm' = lange Töne, 'hook' = rhythmisch, 'counter' = Gegenstimme
+  const RHY = ['x..x..x.x.x.....', 'x.x..x..x..x.x..', '..x..x.x..x.x...', 'x..x...x.x..x...', 'x...x.x...x.xx..', 'x.x.x...x.x.x...', '.x.x.x...x.x.x..'];
+  const m = new Array(32).fill(null); let d = 7 + Math.floor(rng() * 3);
+  const rhy = mode === 'hook' ? RHY[Math.floor(rng() * RHY.length)] : null;
+  for (let i = 0; i < 16; i++){
+    const hit = rhy ? rhy[i] === 'x' : mode === 'counter' ? (i % 2 === 1 && rng() < .45) : (i % 4 === 0 ? rng() < .75 : rng() < .22);
+    if (hit){ d = clamp(d + Math.round((rng() - .5) * (mode === 'hook' ? 5 : 3)), 2, 14); m[i] = d; }
+  }
+  for (let i = 0; i < 16; i++) m[16 + i] = m[i];
+  for (let i = 9; i < 16; i++) if (m[16 + i] != null) m[16 + i] = clamp(m[16 + i] + (rng() < .5 ? -2 : 3), 1, 15);
+  return m;
+}
+function makeProg(rng){
+  if (rng() < .6) return PROGS[Math.floor(rng() * PROGS.length)].slice();
+  const p = [0]; for (let i = 1; i < 4; i++) p.push(((p[i - 1] + [2, 3, 4, 5, -2, -3][Math.floor(rng() * 6)]) % 7 + 7) % 7);
+  return p;
+}
+function makeGen(rng, st){
+  const pick = a => a[Math.floor(rng() * a.length)];
+  const mode = pick(st.modes);
+  const kick = mutate(pick(st.kicks), rng, .12, true);
+  return {
+    mode, scale: MODES[mode],
+    bpm: Math.round(st.bpm[0] + rng() * (st.bpm[1] - st.bpm[0])),
+    root: 38 + Math.floor(rng() * 11),
+    swing: rng() < .3 ? .05 + rng() * .14 : 0,
+    kick, kick2: mutate(kick, rng, .25, true), snare: pick(st.snares), hat: mutate(pick(st.hats), rng, .15),
+    perc: rng() < .65 ? mutate('................', rng, 1.2) : null, percKind: pick(['rim', 'shaker', 'conga', 'clave', 'cowbell']),
+    bass: pick(st.basses), bassRhy: bassRhythm(rng), bassRhy2: bassRhythm(rng),
+    lead: {kind: pick(st.leads), cut: 1200 + rng() * 5500, dec: .12 + rng() * .7, att: rng() < .3 ? .02 + rng() * .08 : .004, ratio: pick([1, 2, 3, 3.5, 4, 5]), vib: rng() < .35 ? .3 + rng() * .7 : 0, oct: pick([0, 0, 12, -12])},
+    lead2: {kind: pick(['pluck', 'bell', 'sine', 'square', 'fm']), cut: 2000 + rng() * 4000, dec: .1 + rng() * .3, att: .003, ratio: pick([2, 3, 4]), vib: 0, oct: 12},
+    chord: pick(st.chords), chord2: pick(['pad', 'keys', 'stab', 'pluck']),
+    dly: {t: pick([.75, .5, 1, 1.5, .375, .667]), fb: .18 + rng() * .37, mix: .1 + rng() * .3},
+    drive: rng() < .35 ? .25 + rng() * .75 : 0,
+    kickT: {f0: 110 + rng() * 100, f1: 36 + rng() * 18, dec: .22 + rng() * .32},
+    snT: {f: 1200 + rng() * 2200, body: 150 + rng() * 120, dec: .1 + rng() * .16, clap: rng() < .5},
+    hatT: {f: 6000 + rng() * 4500, dec: .025 + rng() * .06},
+    dropVar: pick(['full', 'full', 'half', 'stutter', 'double', 'nokick']),
+    progA: makeProg(rng), progB: makeProg(rng), progC: makeProg(rng),
+    motifA: makeMotif(rng, 'calm'), motifB: makeMotif(rng, 'hook'), motifC: makeMotif(rng, 'counter'),
+    arp: pick([[0,2,4,7],[0,4,2,4],[0,2,4,2],[4,2,0,2],[0,null,4,2,7,null,4,2],[0,4,7,4,2,4,7,9],[7,4,2,0],[0,7,4,9,2,7]])
+  };
+}
 function buildPlan(styleKey, seed){
   const rng = mulberry(seed);
   const chapters = [], segs = [];
   let t = 0;
-  const order = ['synth','techno','phonk','dnb'];
+  const order = ['synth', 'techno', 'phonk', 'dnb'];
   for (let i = order.length - 1; i > 0; i--){ const j = Math.floor(rng() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
   for (let c = 0; c < CHAPTERS; c++){
     const style = styleKey === 'setlist' ? order[c % 4] : styleKey;
-    const st = STYLES[style];
-    const root = st.root + [0,3,-2,5,-4][Math.floor(rng()*5)];
-    const prog = PROGS[Math.floor(rng()*PROGS.length)];
-    const motif = new Array(16).fill(null);
-    let d = 7 + Math.floor(rng()*3);
-    for (let i = 0; i < 8; i++){
-      if (i % 4 === 0 || rng() > .4){ d = clamp(d + Math.round((rng()-.5)*4), 4, 13); motif[i] = d; }
-    }
-    for (let i = 8; i < 16; i++) motif[i] = motif[i-8];
-    motif[14] = clamp((motif[6] ?? d) + 2, 4, 14);
-    const bpm = st.bpm + (styleKey === 'setlist' ? 0 : [0, -4, 4, 6][c % 4]), stepDur = 60 / bpm / 4, barDur = stepDur * 16;
-    let progB = PROGS[Math.floor(rng()*PROGS.length)];
-    if (progB === prog) progB = PROGS[(PROGS.indexOf(prog) + 2) % PROGS.length];
-    const mkMotif = (density, rhythm) => {
-      const m = new Array(32).fill(null); let dd = 7 + Math.floor(rng()*3);
-      for (let i = 0; i < 16; i++){
-        const hit = rhythm ? rhythm[i] === 'x' : (i % 4 === 0 ? rng() < .8 : rng() < density);
-        if (hit){ dd = clamp(dd + Math.round((rng()-.5)*4), 3, 13); m[i] = dd; }
-      }
-      for (let i = 0; i < 16; i++) m[16 + i] = m[i];
-      // zweiter Takt: Antwort mit anderem Ende
-      for (let i = 10; i < 16; i++) if (m[16 + i] != null) m[16 + i] = clamp(m[16 + i] + (rng() < .5 ? -2 : 2), 2, 14);
-      return m;
-    };
-    const RHY = ['x..x..x.x.x.....', 'x.x..x..x..x.x..', '..x..x.x..x.x...', 'x..x...x.x..x...', 'x...x.x...x.xx..'];
-    const motifA = mkMotif(.3, null);
-    const motifB = mkMotif(0, RHY[Math.floor(rng()*RHY.length)]);
-    const ARPS = [[0,2,4,7],[0,4,2,4],[0,2,4,2],[4,2,0,2],[0,null,4,2,7,null,4,2],[0,4,7,4,2,4,7,9]];
-    const arp = ARPS[Math.floor(rng()*ARPS.length)];
-    chapters.push({style, root, prog, progA: prog, progB, motif, motifA, motifB, arp, bpm, startT:t});
-    const form = window.__MS_FORM || (c === 0 ? FORMS[0] : FORMS[Math.floor(rng() * FORMS.length)]);
-    chapters[c].form = form;
+    const st = STYLES[style], gen = makeGen(rng, st);
+    const bpm = gen.bpm, stepDur = 60 / bpm / 4, barDur = stepDur * 16;
+    const form = window.__MS_FORM || FORMS[Math.floor(rng() * FORMS.length)];
+    chapters.push({style, root: gen.root, bpm, gen, form, startT: t});
     const firstDrop = form.findIndex(f => f[0] === 'drop');
+    let dropN = 0;
     form.forEach(([name, bars], i) => {
       const second = firstDrop >= 0 && i > firstDrop;
-      const keyUp = c === CHAPTERS - 1 && name === 'drop' && second ? 2 : 0;   // Rückung im letzten Drop
-      segs.push({ch:c, name, bars, i, second, keyUp, stepDur, barDur, startT:t, endT:t + bars*barDur, idx:segs.length});
+      const n = name === 'drop' ? dropN++ : 0;
+      const keyUp = c === CHAPTERS - 1 && name === 'drop' && n >= 1 ? 2 : 0;
+      segs.push({ch: c, name, bars, i, n, second, keyUp, stepDur, barDur, startT: t, endT: t + bars * barDur, idx: segs.length});
       t += bars * barDur;
     });
     chapters[c].endT = t;
   }
-  return {styleKey, seed, chapters, segs, total:t};
+  return {styleKey, seed, chapters, segs, total: t};
 }
 function segAt(plan, t){
   const s = plan.segs;
   if (t < 0) return s[0];
   for (let i = 0; i < s.length; i++) if (t < s[i].endT) return s[i];
-  return s[s.length-1];
+  return s[s.length - 1];
 }
 function musicAt(plan, t){
   const seg = segAt(plan, t);
   const inSeg = Math.max(0, t - seg.startT);
   const bar = Math.min(seg.bars - 1, Math.floor(inSeg / seg.barDur));
   let energy = BASE_ENERGY[seg.name];
-  if (seg.name === 'aufbau') energy = .55 + .45 * (inSeg / (seg.bars*seg.barDur));
-  if (seg.name === 'outro') energy = .35 - .25 * (inSeg / (seg.bars*seg.barDur));
+  if (seg.name === 'aufbau') energy = .55 + .45 * (inSeg / (seg.bars * seg.barDur));
+  if (seg.name === 'outro') energy = .35 - .25 * (inSeg / (seg.bars * seg.barDur));
   energy = clamp(energy + seg.ch * .06, 0, 1.15);
-  return {seg, inSeg, bar, energy, ch:seg.ch, name:seg.name};
+  return {seg, inSeg, bar, energy, ch: seg.ch, name: seg.name};
+}
+// Welche Kick-Spur spielt in diesem Abschnitt?
+function kickLine(seg, g){
+  if (seg.name === 'bridge' || (seg.name === 'drop' && seg.n === 0 && g.dropVar === 'half')) return 'x.........x.....';
+  if (seg.name === 'drop' && seg.n >= 1) return g.kick2;
+  if (seg.name === 'drop' && g.dropVar === 'double') return g.kick.split('').map((c, i) => c === 'x' || (i % 4 === 2 && i % 8 !== 2) ? 'x' : '.').join('');
+  return g.kick;
+}
+function hasKick(seg, bar, g){
+  if (seg.name === 'break' || seg.name === 'intro' && bar < seg.bars - 1) return false;
+  if (seg.name === 'drop' && seg.n === 0 && g.dropVar === 'nokick' && bar < 2) return false;
+  if (seg.name === 'strophe' && bar < 2) return false;
+  return true;
 }
 function kickPulse(plan, t){
-  const seg = segAt(plan, t), st = STYLES[plan.chapters[seg.ch].style], m = MASK[seg.name];
-  if (!m.kick || t < 0) return 0;
-  const inSeg = t - seg.startT, step = Math.floor(inSeg / seg.stepDur);
-  for (let k = 0; k < 16; k++){
-    const s = step - k; if (s < 0) break;
-    if (kickPat(st, m)[s % 16] === 'x') return Math.exp(-(inSeg - s*seg.stepDur) * 7) * m.kick;
-  }
+  if (t < 0) return 0;
+  const seg = segAt(plan, t), g = plan.chapters[seg.ch].gen;
+  const inSeg = t - seg.startT, step = Math.floor(inSeg / seg.stepDur), bar = Math.floor(step / 16);
+  if (!hasKick(seg, bar, g)) return 0;
+  const kl = kickLine(seg, g);
+  for (let k = 0; k < 16; k++){ const s = step - k; if (s < 0) break; if (kl[s % 16] === 'x') return Math.exp(-(inSeg - s * seg.stepDur) * 7); }
   return 0;
 }
 /* Abstand zur nächsten Achtelnote (s) und Phase bis zur nächsten */
@@ -433,41 +475,39 @@ function beatInfo(plan, t){
   const frac = ph - Math.floor(ph);
   return {err: Math.min(frac, 1 - frac) * eighth, toNext: 1 - frac, eighth};
 }
+function chordAt(plan, t){
+  const seg = segAt(plan, t), g = plan.chapters[seg.ch].gen, bar = Math.floor(Math.max(0, t - seg.startT) / seg.barDur);
+  const prog = seg.name === 'bridge' ? g.progC : (seg.name === 'aufbau' || seg.name === 'drop') ? g.progB : g.progA;
+  return {deg: prog[bar % prog.length], g, root: g.root + (seg.keyUp || 0)};
+}
 
 /* ---------------- Musik-Engine ---------------- */
 class Music {
   constructor(ctx){
     this.ctx = ctx;
     this.bus = ctx.createGain();
-    const comp = ctx.createDynamicsCompressor();
-    comp.threshold.value = -14; comp.ratio.value = 4;
-    this.master = ctx.createGain(); this.master.gain.value = .85;
+    // Verzerrung (pro Song an/aus), Hoch- und Tiefpass für Filterfahrten, Dämpfer für wenig Leben
+    this.dry = ctx.createGain(); this.wet = ctx.createGain(); this.wet.gain.value = 0;
+    this.ws = ctx.createWaveShaper(); const cv = new Float32Array(1024); for (let i = 0; i < 1024; i++){ const x = i / 512 - 1; cv[i] = Math.tanh(x * 3) / Math.tanh(3); } this.ws.curve = cv;
+    this.hp = ctx.createBiquadFilter(); this.hp.type = 'highpass'; this.hp.frequency.value = 20;
+    this.sw = ctx.createBiquadFilter(); this.sw.type = 'lowpass'; this.sw.frequency.value = 18000; this.sw.Q.value = .8;
     this.lp = ctx.createBiquadFilter(); this.lp.type = 'lowpass'; this.lp.frequency.value = 20000; this.lp.Q.value = .7;
-    this.bus.connect(this.lp); this.lp.connect(comp); comp.connect(this.master); this.master.connect(ctx.destination);
-    this.extra = 0;
-    this.sfx = ctx.createGain(); this.sfx.gain.value = .9; this.sfx.connect(comp);
+    const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4;
+    this.master = ctx.createGain(); this.master.gain.value = .85;
+    this.bus.connect(this.dry); this.bus.connect(this.ws); this.ws.connect(this.wet);
+    this.dry.connect(this.hp); this.wet.connect(this.hp); this.hp.connect(this.sw); this.sw.connect(this.lp); this.lp.connect(comp); comp.connect(this.master); this.master.connect(ctx.destination);
     this.dIn = ctx.createGain(); this.dIn.gain.value = .3;
-    this.dly = ctx.createDelay(1.5); const fb = ctx.createGain(); fb.gain.value = .32;
-    const dlp = ctx.createBiquadFilter(); dlp.type = 'lowpass'; dlp.frequency.value = 2500;
-    this.dIn.connect(this.dly); this.dly.connect(dlp); dlp.connect(fb); fb.connect(this.dly); dlp.connect(this.bus);
-    const len = ctx.sampleRate * 1.5, buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) d[i] = Math.random()*2 - 1;
-    this.noise = buf; this.timer = null; this.running = false; this.t0 = 0;
+    this.dly = ctx.createDelay(2); this.fb = ctx.createGain(); this.fb.gain.value = .32;
+    const dlp = ctx.createBiquadFilter(); dlp.type = 'lowpass'; dlp.frequency.value = 2600;
+    this.dIn.connect(this.dly); this.dly.connect(dlp); dlp.connect(this.fb); this.fb.connect(this.dly); dlp.connect(this.bus);
+    this.sfx = ctx.createGain(); this.sfx.gain.value = .9; this.sfx.connect(comp);
+    const len = Math.floor(ctx.sampleRate * 1.5), buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    this.noise = buf; this.timer = null; this.running = false; this.t0 = 0; this.extra = 0;
   }
   time(){ return this.ctx.currentTime - this.t0; }
-  // Spiel -> Musik: wenig Leben = dumpfer Klang, viele Gegner = zusätzliche Percussion
   setMuffle(k){ this.lp.frequency.setTargetAtTime(20000 * Math.pow(900 / 20000, clamp(k, 0, 1)), this.ctx.currentTime, .25); }
   setIntensity(k){ this.extra = clamp(k, 0, 1); }
-  // Schussgeräusche je Waffe
-  shot(kind){
-    const c = this.ctx; if (c.state !== 'running') return;
-    const t = c.currentTime, k = {gewehr: [1, 1, 1600], mp: [.55, .55, 2400], pistole: [.7, .7, 2000]}[kind] || [1, 1, 1600];
-    this.noiseHit(t, 'lowpass', k[2] * 3, .6, .45 * k[0], .05 + .07 * k[1], this.sfx);
-    this.noiseHit(t + .008, 'highpass', 3500, .5, .12 * k[0], .04, this.sfx);
-    const o = c.createOscillator(), g = c.createGain();
-    o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(45, t + .1);
-    this.env(g, t, .55 * k[0], .002, .12); o.connect(g); g.connect(this.sfx); o.start(t); o.stop(t + .16);
-  }
   start(plan){
     this.stop();
     this.plan = plan; this.si = 0; this.step = 0; this.nextT = 0;
@@ -477,16 +517,11 @@ class Music {
     this.timer = setInterval(() => this.tick(), 25);
     this.tick();
   }
-  stop(){
-    if (this.timer) clearInterval(this.timer);
-    this.timer = null; this.running = false;
-  }
+  stop(){ if (this.timer) clearInterval(this.timer); this.timer = null; this.running = false; }
   fadeOut(sec){
     const n = this.ctx.currentTime;
-    this.master.gain.cancelScheduledValues(n);
-    this.master.gain.setValueAtTime(this.master.gain.value, n);
-    this.master.gain.linearRampToValueAtTime(0, n + sec);
-    setTimeout(() => this.stop(), sec*1000);
+    this.master.gain.cancelScheduledValues(n); this.master.gain.setValueAtTime(this.master.gain.value, n); this.master.gain.linearRampToValueAtTime(0, n + sec);
+    setTimeout(() => this.stop(), sec * 1000);
   }
   tick(){
     if (!this.running) return;
@@ -503,85 +538,129 @@ class Music {
       this.nextT = s2.startT + this.step * s2.stepDur;
     }
   }
+  // Effekte pro Song und Filterfahrten pro Abschnitt
+  chapterFx(g, t){
+    const beat = 60 / g.bpm;
+    this.dly.delayTime.setValueAtTime(Math.min(1.9, g.dly.t * beat), t);
+    this.fb.gain.setValueAtTime(g.dly.fb, t); this.dIn.gain.setValueAtTime(g.dly.mix, t);
+    this.wet.gain.setValueAtTime(g.drive * .5, t); this.dry.gain.setValueAtTime(1 - g.drive * .3, t);
+  }
+  sectionFx(seg, t){
+    const D = seg.bars * seg.barDur, sw = this.sw.frequency, hp = this.hp.frequency;
+    sw.cancelScheduledValues(t); hp.cancelScheduledValues(t);
+    hp.setValueAtTime(20, t); sw.setValueAtTime(18000, t);
+    if (seg.name === 'intro'){ sw.setValueAtTime(350, t); sw.exponentialRampToValueAtTime(18000, t + D); }
+    if (seg.name === 'aufbau'){ hp.setValueAtTime(20, t); hp.exponentialRampToValueAtTime(420, t + D * .98); hp.setValueAtTime(20, t + D); }
+    if (seg.name === 'break'){ sw.setValueAtTime(900, t); sw.setValueAtTime(900, t + D - seg.barDur); sw.exponentialRampToValueAtTime(18000, t + D); }
+    if (seg.name === 'bridge'){ sw.setValueAtTime(2500, t); }
+    if (seg.name === 'outro'){ sw.exponentialRampToValueAtTime(500, t + D); }
+  }
   playStep(seg, step, t){
-    const ch = this.plan.chapters[seg.ch], st = STYLES[ch.style], m = MASK[seg.name], name = seg.name;
+    const ch = this.plan.chapters[seg.ch], g = ch.gen, name = seg.name, sc = g.scale;
     const s16 = step % 16, bar = Math.floor(step / 16), sd = seg.stepDur;
-    const second = seg.second;                        // zweite Songhälfte
-    const R = ch.root + (seg.keyUp || 0);
-    const hot = name === 'aufbau' || name === 'drop';
-    const prog = hot ? ch.progB : ch.progA;
-    const chordDeg = prog[bar % prog.length];
-    const chord = k => [0,2,4].map(x => degMidi(R + 12 * k, chordDeg + x));
+    if (step === 0){ if (seg.i === 0) this.chapterFx(g, t); this.sectionFx(seg, t); }
+    if (s16 % 2 === 1) t += g.swing * sd;
+    const R = ch.root + (seg.keyUp || 0), second = seg.n >= 1 || seg.second;
+    const prog = name === 'bridge' ? g.progC : (name === 'aufbau' || name === 'drop') ? g.progB : g.progA;
+    const cd = prog[bar % prog.length];
+    const chord = (k, inv) => [0, 2, 4].map((x, i) => degMidi(R + 12 * k + (i < (inv || 0) ? 12 : 0), cd + x, sc));
     const h = hash(seg.idx * 997 + step), h2 = hash(seg.idx * 131 + bar);
     const lastBar = bar === seg.bars - 1, phraseEnd = bar % 4 === 3;
-    const fill = m.kick && m.snare !== 'roll' && name !== 'outro' && (lastBar || (phraseEnd && h2 > .5)) && s16 >= 12;
-    // --- Drums ---
-    const kp = kickPat(st, m);
-    let kickOn = m.kick && kp[s16] === 'x';
-    if (name === 'intro' && lastBar && s16 % 4 === 0) kickOn = true;
-    if (name === 'drop' && second && s16 === 14 && h2 > .55) kickOn = true;
-    if (fill && s16 > 12) kickOn = false;
-    if (kickOn) this.kick(t, m.kick || .8);
-    if (m.snare === 'roll'){
-      const lastB = bar >= seg.bars - 1, prevB = bar >= seg.bars - 2;
+    const drums = name !== 'break' && name !== 'intro' || (name === 'intro' && lastBar);
+    const fill = drums && name !== 'outro' && name !== 'aufbau' && (lastBar || (phraseEnd && h2 > .55)) && s16 >= 12;
+    const stutter = name === 'drop' && g.dropVar === 'stutter' && lastBar && s16 >= 8 && s16 % 2 === 1;
+    if (stutter) return;
+    // --- Schlagzeug ---
+    const kl = kickLine(seg, g);
+    if (hasKick(seg, bar, g) && kl[s16] === 'x' && !(fill && s16 > 12)) this.kick(t, name === 'outro' ? .7 : 1, g);
+    if (name === 'aufbau'){
       const pr = (bar * 16 + s16) / (seg.bars * 16);
-      if (lastB || (prevB && s16 % 2 === 0) || st.snare[s16] === 'x') this.snare(t, .35 + .55 * pr);
-    } else if (fill){
-      this.tom(t, s16 - 12, .8);
-      if (s16 === 15) this.snare(t, .6);
-    } else if (m.half){ if (s16 === 8) this.snare(t, m.snare); }
-    else if (m.snare && st.snare[s16] === 'x') this.snare(t, m.snare);
-    if (this.extra > .05 && m.kick){ this.hat(t, .09 * this.extra * (s16 % 2 ? 1 : .55), .025); if (this.extra > .6 && (s16 === 3 || s16 === 7 || s16 === 14)) this.tom(t, s16 === 14 ? 3 : 1, .35 * this.extra); }
-    if (m.hat){
-      if (st.hat[s16] === 'x') this.hat(t, m.hat * (.55 + .45 * h), st.hat === 'x.x.x.x.x.x.x.x.' ? .04 : .09);
-      if (name === 'drop' && s16 % 2 === 1 && st.hat[s16] !== 'x' && h > .25) this.hat(t, .2, .03);
-      if (name === 'drop' && second && s16 % 4 === 2) this.hat(t, .3, .22);
-      if (name === 'strophe' && bar >= 4 && s16 % 4 === 3 && h > .5) this.hat(t, .22, .03);
+      if (bar >= seg.bars - 1 || (bar >= seg.bars - 2 && s16 % 2 === 0) || g.snare[s16] === 'x') this.snare(t, .3 + .6 * pr, g);
+    } else if (fill){ this.tom(t, s16 - 12, .8); if (s16 === 15) this.snare(t, .6, g); }
+    else if (drums && name !== 'outro'){
+      if (name === 'bridge' || (name === 'drop' && seg.n === 0 && g.dropVar === 'half')){ if (s16 === 8) this.snare(t, .9, g); }
+      else if (g.snare[s16] === 'x' && !(name === 'strophe' && bar < 2)) this.snare(t, name === 'strophe' ? .7 : 1, g);
     }
+    if (drums || name === 'break' && bar % 2 === 1){
+      if (g.hat[s16] === 'x') this.hat(t, (name === 'break' ? .4 : .8) * (.55 + .45 * h), g.hatT.dec, g);
+      if (name === 'drop' && second && s16 % 4 === 2) this.hat(t, .35, .22, g);
+      if (name === 'drop' && g.dropVar === 'double' && s16 % 2 === 1 && g.hat[s16] !== 'x') this.hat(t, .2, .03, g);
+    }
+    if (g.perc && g.perc[s16] === 'x' && (name === 'drop' || name === 'strophe' && bar >= 4 || name === 'break' || name === 'bridge')) this.perc(t, g.percKind, .6);
+    if (this.extra > .05 && drums){ this.hat(t, .09 * this.extra * (s16 % 2 ? 1 : .55), .025, g); if (this.extra > .6 && (s16 === 3 || s16 === 7 || s16 === 14)) this.tom(t, s16 === 14 ? 3 : 1, .35 * this.extra); }
     // --- Bass ---
-    if (m.bass && !(fill && s16 >= 14)){
-      const bm = degMidi(R - 12, chordDeg);
-      const varOff = second && name === 'drop' ? [0, 12, 7, 12][(s16 >> 1) % 4] : (s16 % 4 === 2 ? 12 : 0);
-      if (st.bass === 'eighth' && s16 % 2 === 0) this.bass(t, bm + varOff, sd * 1.6, m.bass, 'sawtooth', 700);
-      if (st.bass === 'acid' && s16 % 4 !== 0) this.bass(t, bm + (h > .75 ? 12 : 0) + (second && h > .9 ? 7 : 0), sd * .9, m.bass * .9, 'sawtooth', 300 + 2600 * h);
-      if (st.bass === '808' && kp[s16] === 'x') this.bass808(t, bm - 12 + (second && s16 === 10 ? 3 : 0), sd * 7, m.bass);
-      if (st.bass === 'reese' && (s16 === 0 || s16 === 10 || (second && s16 === 7))) this.bass(t, bm, sd * 5.5, m.bass, 'sawtooth', 450, true);
-    }
-    // --- Flächen nur in ruhigen Teilen, weich ---
-    if (m.pad && s16 === 0 && (name === 'intro' || name === 'break' || name === 'outro' || (name === 'strophe' && bar % 2 === 0))){
-      this.pad(t, chord(1), seg.barDur * (name === 'strophe' ? 2 : 1.02), m.pad, name === 'intro' ? (bar + 1) / seg.bars : 1);
-    }
-    // --- Akkord-Stabs im Aufbau und Drop ---
-    if (hot && st.stab && st.stab[s16] === 'x' && !(name === 'aufbau' && bar < 1)) this.stab(t, chord(1), name === 'drop' ? 1 : .6);
-    // --- Arpeggio ---
-    if ((name === 'strophe' && bar >= 2) || (second && hot) || (name === 'intro' && bar >= seg.bars - 2)){
-      const tone = ch.arp[s16 % ch.arp.length];
-      if (tone != null && !(fill && s16 >= 14)) this.pluck(t, degMidi(R + 24, chordDeg + tone), name === 'drop' ? .55 : .4);
-    }
-    // --- Melodie: Strophe ruhig, Drop mit Hook ---
-    if (name === 'drop' || (name === 'strophe' && bar >= 4)){
-      const mot = name === 'drop' ? ch.motifB : ch.motifA;
-      const n = mot[(bar % 2) * 16 + s16];
-      if (n != null){
-        const up = name === 'drop' && second && bar % 4 >= 2 ? 7 : 0;
-        this.lead(t, degMidi(R + 12, n + up), sd * (name === 'drop' ? 1.5 : 2.5), name === 'drop' ? 1 : .55, st.leadKind);
+    const bassOn = name !== 'intro' && name !== 'break' && !(name === 'outro' && bar >= seg.bars - 1) && !(fill && s16 >= 14);
+    if (bassOn){
+      const rhy = second ? g.bassRhy2 : g.bassRhy, ch_ = rhy[s16];
+      if (ch_ !== '.' && !(name === 'aufbau' && bar < seg.bars - 2 && s16 % 4 !== 0)){
+        const bm = degMidi(R - 12, cd, sc) + (ch_ === 'o' ? 12 : 0);
+        this.bassNote(t, bm, sd, g, h, kl[s16] === 'x');
       }
     }
-    // --- Break: E-Piano spielt die Strophenmelodie ---
-    if (name === 'break' && s16 % 2 === 0){ const n = ch.motifA[(bar % 2) * 16 + s16]; if (n != null) this.keys(t, degMidi(R + 12, n), .9); }
-    if (st.bass === '808' && name === 'drop' && (s16 === 3 || s16 === 11)) this.bell(t, degMidi(R + 24, chordDeg + 4));
-    if (m.riser && step === 0) this.riser(t, seg.bars * seg.barDur);
+    // --- Akkorde: wechselnde Instrumente je Abschnitt ---
+    const ck = name === 'break' || name === 'bridge' || (name === 'drop' && second) ? g.chord2 : g.chord;
+    if (ck !== 'none' && name !== 'aufbau'){
+      const notes = chord(1, (bar + seg.idx) % 3);
+      if (ck === 'pad' && s16 === 0 && (name !== 'strophe' || bar % 2 === 0)) this.pad(t, notes, seg.barDur * (name === 'strophe' ? 2 : 1.02), name === 'intro' ? .6 + .4 * bar / seg.bars : 1);
+      if (ck === 'keys' && (s16 === 0 || s16 === 6 || (name === 'drop' && s16 === 10))) this.keysChord(t, notes, .75);
+      if (ck === 'stab' && (s16 === 3 || s16 === 6 || s16 === 11 || s16 === 14) && name !== 'intro') this.stab(t, notes, name === 'drop' ? 1 : .6);
+      if (ck === 'pluck' && s16 % 4 === 2 && name !== 'intro') notes.forEach(n => this.pluck(t, n + 12, .45));
+    }
+    // --- Arpeggio ---
+    if ((name === 'strophe' && bar >= 2) || (second && (name === 'drop' || name === 'aufbau')) || (name === 'intro' && bar >= seg.bars - 2) || name === 'bridge'){
+      const tone = g.arp[s16 % g.arp.length];
+      if (tone != null && !(fill && s16 >= 14) && (name !== 'bridge' || s16 % 2 === 0)) this.pluck(t, degMidi(R + 24, cd + tone, sc), name === 'drop' ? .5 : .35);
+    }
+    // --- Melodien ---
+    if (name === 'drop' || (name === 'strophe' && bar >= 4) || name === 'bridge'){
+      const mot = name === 'drop' ? g.motifB : g.motifA, n = mot[(bar % 2) * 16 + s16];
+      if (n != null && !(name === 'bridge' && s16 % 2 === 1)){
+        const up = name === 'drop' && seg.n >= 1 && bar % 4 >= 2 ? 7 : 0;
+        this.leadNote(t, degMidi(R + 12 + g.lead.oct, n + up, sc), sd * (name === 'drop' ? 1.5 : 2.5), name === 'drop' ? 1 : .55, g.lead);
+      }
+    }
+    if (name === 'drop' && seg.n >= 1){ const n = g.motifC[(bar % 2) * 16 + s16]; if (n != null) this.leadNote(t, degMidi(R + 12 + g.lead2.oct, n, sc), sd * 1.2, .45, g.lead2); }
+    if (name === 'break' && s16 % 2 === 0){ const n = g.motifA[(bar % 2) * 16 + s16]; if (n != null) this.keys(t, degMidi(R + 12, n, sc), .85); }
+    if (name === 'aufbau' && step === 0) this.riser(t, seg.bars * seg.barDur);
     if (name === 'drop' && step === 0) this.boom(t);
+    if (name === 'break' && step === 0) this.downlifter(t);
   }
+  // --- Mitspielen: Schüsse im Takt spielen Töne, Abschüsse setzen Akzente ---
+  playerNote(T, combo, when){
+    if (!this.plan) return null;
+    const c = chordAt(this.plan, T), idx = combo % 7, deg = c.deg + [0, 2, 4, 7, 9, 11, 14][idx];
+    const t = when != null ? when : this.ctx.currentTime;
+    this.leadNote(t, degMidi(c.root + 24, deg, c.g.scale), .3, .9, c.g.lead2);
+    return idx;
+  }
+  stinger(t){
+    this.noiseHit(t, 'highpass', 4500, .4, .14, .6);
+    const o = this.ctx.createOscillator(), g = this.ctx.createGain(); o.type = 'sine';
+    o.frequency.setValueAtTime(220, t); o.frequency.exponentialRampToValueAtTime(70, t + .25);
+    this.env(g, t, .25, .003, .3); o.connect(g); g.connect(this.bus); o.start(t); o.stop(t + .35);
+  }
+  shot(kind){
+    const c = this.ctx; if (c.state !== 'running') return;
+    const t = c.currentTime, k = {gewehr: [1, 1, 1600], mp: [.55, .55, 2400], pistole: [.7, .7, 2000]}[kind] || [1, 1, 1600];
+    this.noiseHit(t, 'lowpass', k[2] * 3, .6, .45 * k[0], .05 + .07 * k[1], this.sfx);
+    this.noiseHit(t + .008, 'highpass', 3500, .5, .12 * k[0], .04, this.sfx);
+    const o = c.createOscillator(), g = c.createGain();
+    o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(45, t + .1);
+    this.env(g, t, .55 * k[0], .002, .12); o.connect(g); g.connect(this.sfx); o.start(t); o.stop(t + .16);
+  }
+  /* ---- Instrumente ---- */
   env(g, t, peak, a, dur){
-    g.gain.setValueAtTime(0.0001, t);
+    g.gain.setValueAtTime(.0001, t);
     g.gain.exponentialRampToValueAtTime(Math.max(.0002, peak), t + a);
     g.gain.exponentialRampToValueAtTime(.0001, t + a + dur);
   }
-  kick(t, v){
-    const c = this.ctx, o = c.createOscillator(), g = c.createGain();
-    o.frequency.setValueAtTime(165, t); o.frequency.exponentialRampToValueAtTime(44, t + .12);
-    this.env(g, t, .95*v, .003, .36); o.connect(g); g.connect(this.bus); o.start(t); o.stop(t + .42);
+  osc(type, f, t, end, dest){ const o = this.ctx.createOscillator(); o.type = type; o.frequency.value = f; o.connect(dest); o.start(t); o.stop(end); return o; }
+  kick(t, v, g){
+    const K = g ? g.kickT : {f0: 160, f1: 44, dec: .36};
+    const c = this.ctx, o = c.createOscillator(), gn = c.createGain();
+    o.frequency.setValueAtTime(K.f0, t); o.frequency.exponentialRampToValueAtTime(K.f1, t + .12);
+    this.env(gn, t, .95 * v, .003, K.dec); o.connect(gn); gn.connect(this.bus); o.start(t); o.stop(t + K.dec + .06);
+    this.noiseHit(t, 'highpass', 2500, .5, .05 * v, .012);
   }
   noiseHit(t, type, freq, q, v, dur, dest){
     const c = this.ctx, n = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
@@ -589,99 +668,105 @@ class Music {
     this.env(g, t, v, .002, dur); n.connect(f); f.connect(g); g.connect(dest || this.bus);
     n.start(t, Math.random()); n.stop(t + dur + .05);
   }
-  snare(t, v){
-    this.noiseHit(t, 'bandpass', 1900, .8, .5*v, .17);
-    const c = this.ctx, o = c.createOscillator(), g = c.createGain();
-    o.type = 'triangle'; o.frequency.setValueAtTime(210, t); o.frequency.exponentialRampToValueAtTime(140, t+.08);
-    this.env(g, t, .25*v, .002, .09); o.connect(g); g.connect(this.bus); o.start(t); o.stop(t+.12);
+  snare(t, v, g){
+    const S = g ? g.snT : {f: 1900, body: 200, dec: .17, clap: false};
+    if (S.clap){ [0, .011, .023].forEach((o, i) => this.noiseHit(t + o, 'bandpass', S.f, 1.2, (i === 2 ? .5 : .3) * v, i === 2 ? S.dec : .01)); }
+    else this.noiseHit(t, 'bandpass', S.f, .8, .5 * v, S.dec);
+    const c = this.ctx, o = c.createOscillator(), gn = c.createGain();
+    o.type = 'triangle'; o.frequency.setValueAtTime(S.body * 1.4, t); o.frequency.exponentialRampToValueAtTime(S.body, t + .07);
+    this.env(gn, t, .22 * v, .002, .08); o.connect(gn); gn.connect(this.bus); o.start(t); o.stop(t + .12);
   }
-  hat(t, v, dur){ this.noiseHit(t, 'highpass', 7500, .5, .17*v, dur); }
-  bass(t, midi, dur, v, type, cut, reese){
-    const c = this.ctx, f = c.createBiquadFilter(), g = c.createGain();
-    f.type = 'lowpass'; f.Q.value = reese ? 2 : 6;
-    f.frequency.setValueAtTime(cut*2.2, t); f.frequency.exponentialRampToValueAtTime(Math.max(120, cut*.5), t + dur);
-    this.env(g, t, .32*v, .006, dur); f.connect(g); g.connect(this.bus);
-    const det = [0];
-    if (reese){ const sub = c.createOscillator(), sg = c.createGain(); sub.type = 'sine'; sub.frequency.value = mtof(midi - 12); this.env(sg, t, .3 * v, .01, dur); sub.connect(sg); sg.connect(this.bus); sub.start(t); sub.stop(t + dur + .05); }
-    det.forEach(dc => { const o = c.createOscillator(); o.type = type; o.frequency.value = mtof(midi); o.detune.value = dc; o.connect(f); o.start(t); o.stop(t + dur + .05); });
+  hat(t, v, dur, g){ this.noiseHit(t, 'highpass', g ? g.hatT.f : 7500, .5, .17 * v, dur); }
+  perc(t, kind, v){
+    const c = this.ctx;
+    if (kind === 'shaker'){ this.noiseHit(t, 'bandpass', 6000, 1.5, .12 * v, .05); return; }
+    if (kind === 'rim'){ this.noiseHit(t, 'bandpass', 3000, 6, .25 * v, .02); return; }
+    const f = {conga: 260, clave: 2500, cowbell: 560}[kind] || 400, gn = c.createGain();
+    this.env(gn, t, (kind === 'clave' ? .12 : .18) * v, .002, kind === 'conga' ? .18 : .07); gn.connect(this.bus);
+    const o = c.createOscillator(); o.type = kind === 'conga' ? 'sine' : 'square'; o.frequency.setValueAtTime(f * (kind === 'conga' ? 1.3 : 1), t); if (kind === 'conga') o.frequency.exponentialRampToValueAtTime(f, t + .05); o.connect(gn); o.start(t); o.stop(t + .25);
+    if (kind === 'cowbell') this.osc('square', f * 1.48, t, t + .2, gn);
   }
-  bass808(t, midi, dur, v){
-    const c = this.ctx, o = c.createOscillator(), g = c.createGain(), ws = c.createWaveShaper();
-    const curve = new Float32Array(256); for (let i = 0; i < 256; i++){ const x = i/128 - 1; curve[i] = Math.tanh(x*2.5); }
-    ws.curve = curve;
-    o.frequency.setValueAtTime(mtof(midi + 12), t); o.frequency.exponentialRampToValueAtTime(mtof(midi), t + .06);
-    this.env(g, t, .5*v, .004, dur); o.connect(ws); ws.connect(g); g.connect(this.bus); o.start(t); o.stop(t + dur + .05);
+  bassNote(t, midi, sd, g, h, onKick){
+    const c = this.ctx, kind = g.bass, gn = c.createGain(), f = c.createBiquadFilter(), fr = mtof(midi);
+    f.type = 'lowpass'; gn.connect(this.bus); f.connect(gn);
+    if (kind === '808' || kind === '808slide'){
+      if (!onKick && kind === '808') return;
+      const o = c.createOscillator(), ws = c.createWaveShaper(), cv = new Float32Array(256); for (let i = 0; i < 256; i++){ const x = i / 128 - 1; cv[i] = Math.tanh(x * 2.5); } ws.curve = cv;
+      o.frequency.setValueAtTime(fr * (kind === '808slide' && h > .6 ? 1.5 : 2), t); o.frequency.exponentialRampToValueAtTime(fr / 2, t + (kind === '808slide' ? .18 : .06));
+      this.env(gn, t, .5, .004, sd * 6); f.frequency.value = 900; o.connect(ws); ws.connect(f); o.start(t); o.stop(t + sd * 6 + .05); return;
+    }
+    if (kind === 'sub'){ this.env(gn, t, .45, .006, sd * 3); f.frequency.value = 400; this.osc('sine', fr, t, t + sd * 3 + .05, f); this.osc('triangle', fr * 2, t, t + sd * 3 + .05, f); return; }
+    if (kind === 'reese' || kind === 'wobble'){
+      const dur = sd * 4; this.env(gn, t, .3, .01, dur); f.Q.value = 4;
+      if (kind === 'wobble'){ const l = c.createOscillator(), lg = c.createGain(); l.frequency.value = (1 / (sd * 4)) * (h > .5 ? 2 : 1); lg.gain.value = 700; f.frequency.value = 800; l.connect(lg); lg.connect(f.frequency); l.start(t); l.stop(t + dur + .05); }
+      else { f.frequency.setValueAtTime(1200, t); f.frequency.exponentialRampToValueAtTime(300, t + dur); }
+      this.osc('sawtooth', fr, t, t + dur + .05, f); this.osc('sine', fr / 2, t, t + dur + .05, gn); return;
+    }
+    const dur = kind === 'rolling' ? sd * .9 : kind === 'offbeat' ? sd * 1.2 : kind === 'acid' ? sd * .9 : sd * 1.6;
+    const cut = kind === 'acid' ? 300 + 2600 * h : kind === 'pulse' ? 900 : 650;
+    f.Q.value = kind === 'acid' ? 10 : 4; f.frequency.setValueAtTime(cut * 2.2, t); f.frequency.exponentialRampToValueAtTime(Math.max(120, cut * .5), t + dur);
+    this.env(gn, t, .32, .006, dur);
+    this.osc(kind === 'pulse' ? 'square' : 'sawtooth', fr * (kind === 'arp8' && h > .5 ? 2 : 1), t, t + dur + .05, f);
   }
-  pad(t, notes, dur, v, open){
-    // Luftige Fläche: reine Sinustöne ohne Verstimmung + gefiltertes Rauschen als Atem
-    const c = this.ctx, g = c.createGain(), o = open == null ? 1 : open;
+  pad(t, notes, dur, v){
+    const c = this.ctx, g = c.createGain();
     g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.022 * v, t + dur * .4); g.gain.linearRampToValueAtTime(.0001, t + dur);
     g.connect(this.bus); g.connect(this.dIn);
-    notes.forEach((n, i) => { const os = c.createOscillator(); os.type = 'sine'; os.frequency.value = mtof(n + (i === 2 ? 12 : 0)); os.connect(g); os.start(t); os.stop(t + dur + .05); });
+    notes.forEach((n, i) => this.osc('sine', mtof(n + (i === 2 ? 12 : 0)), t, t + dur + .05, g));
     const nz = c.createBufferSource(), f = c.createBiquadFilter(), ng = c.createGain();
     nz.buffer = this.noise; nz.loop = true; f.type = 'bandpass'; f.Q.value = 6; f.frequency.value = mtof(notes[0] + 24);
-    ng.gain.setValueAtTime(.0001, t); ng.gain.linearRampToValueAtTime(.05 * v * o, t + dur * .5); ng.gain.linearRampToValueAtTime(.0001, t + dur);
+    ng.gain.setValueAtTime(.0001, t); ng.gain.linearRampToValueAtTime(.04 * v, t + dur * .5); ng.gain.linearRampToValueAtTime(.0001, t + dur);
     nz.connect(f); f.connect(ng); ng.connect(this.bus); nz.start(t, Math.random()); nz.stop(t + dur + .05);
   }
   stab(t, notes, v){
-    // FM-Akkordschlag: kurz, glasig
     const c = this.ctx, g = c.createGain(); this.env(g, t, .06 * v, .002, .22); g.connect(this.bus); g.connect(this.dIn);
     notes.forEach(n => { const car = c.createOscillator(), mod = c.createOscillator(), mg = c.createGain(), fr = mtof(n);
       car.frequency.value = fr; mod.frequency.value = fr * 2; mg.gain.setValueAtTime(fr * 1.8, t); mg.gain.exponentialRampToValueAtTime(1, t + .2);
       mod.connect(mg); mg.connect(car.frequency); car.connect(g); car.start(t); mod.start(t); car.stop(t + .3); mod.stop(t + .3); });
   }
   pluck(t, midi, v){
-    const c = this.ctx, o = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain();
-    o.type = 'sawtooth'; o.frequency.value = mtof(midi);
+    const c = this.ctx, f = c.createBiquadFilter(), g = c.createGain();
     f.type = 'lowpass'; f.frequency.setValueAtTime(5000, t); f.frequency.exponentialRampToValueAtTime(500, t + .12);
-    this.env(g, t, .045 * v, .002, .16); o.connect(f); f.connect(g); g.connect(this.bus); g.connect(this.dIn);
-    o.start(t); o.stop(t + .2);
+    this.env(g, t, .045 * v, .002, .16); f.connect(g); g.connect(this.bus); g.connect(this.dIn);
+    this.osc('sawtooth', mtof(midi), t, t + .2, f);
   }
-  lead(t, midi, dur, v, kind){
-    const c = this.ctx, g = c.createGain(), fr = mtof(midi);
+  leadNote(t, midi, dur, v, L){
+    const c = this.ctx, g = c.createGain(), fr = mtof(midi), d = Math.max(L.dec, dur * .8);
     g.connect(this.bus); g.connect(this.dIn);
-    if (kind === 'fm'){
-      // Glocke: Frequenzmodulation, schnell abklingend
+    if (L.kind === 'fm' || L.kind === 'bell'){
       const car = c.createOscillator(), mod = c.createOscillator(), mg = c.createGain();
-      car.frequency.value = fr; mod.frequency.value = fr * 3.5;
-      mg.gain.setValueAtTime(fr * 2.5, t); mg.gain.exponentialRampToValueAtTime(1, t + .4);
+      car.frequency.value = fr; mod.frequency.value = fr * (L.kind === 'bell' ? 3.5 : L.ratio);
+      mg.gain.setValueAtTime(fr * (L.kind === 'bell' ? 2.5 : 1.5), t); mg.gain.exponentialRampToValueAtTime(1, t + d * .8);
       mod.connect(mg); mg.connect(car.frequency); car.connect(g);
-      this.env(g, t, .12 * v, .002, Math.max(.35, dur * 1.5)); car.start(t); mod.start(t); car.stop(t + dur * 1.5 + .4); mod.stop(t + dur * 1.5 + .4);
+      this.env(g, t, .11 * v, L.att, d + (L.kind === 'bell' ? .3 : 0)); car.start(t); mod.start(t); car.stop(t + d + .5); mod.stop(t + d + .5);
       return;
     }
-    if (kind === 'sine'){
-      const o = c.createOscillator(), lfo = c.createOscillator(), lg = c.createGain();
-      o.type = 'sine'; o.frequency.value = fr; lfo.frequency.value = 5.5; lg.gain.value = fr * .012;
-      lfo.connect(lg); lg.connect(o.frequency); o.connect(g);
-      g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.13 * v, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + dur + .15);
-      o.start(t); lfo.start(t); o.stop(t + dur + .2); lfo.stop(t + dur + .2);
-      return;
+    if (L.kind === 'sine'){
+      const o = c.createOscillator(); o.type = 'sine'; o.frequency.value = fr; o.connect(g);
+      if (L.vib){ const l = c.createOscillator(), lg = c.createGain(); l.frequency.value = 5.5; lg.gain.value = fr * .012 * L.vib; l.connect(lg); lg.connect(o.frequency); l.start(t); l.stop(t + d + .2); }
+      g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.13 * v, t + Math.max(.02, L.att)); g.gain.exponentialRampToValueAtTime(.0001, t + d + .15);
+      o.start(t); o.stop(t + d + .2); return;
     }
-    const o = c.createOscillator(), f = c.createBiquadFilter();
-    if (kind === 'pluck'){
-      o.type = 'triangle'; o.frequency.value = fr * 2;
-      const o2 = c.createOscillator(); o2.type = 'sine'; o2.frequency.value = fr; o2.connect(g); o2.start(t); o2.stop(t + dur + .3);
-      o.connect(g); this.env(g, t, .11 * v, .002, dur + .2); o.start(t); o.stop(t + dur + .3);
-      return;
+    if (L.kind === 'pluck'){
+      this.osc('triangle', fr * 2, t, t + d + .3, g); this.osc('sine', fr, t, t + d + .3, g);
+      this.env(g, t, .11 * v, .002, d); return;
     }
-    // Synthwave: Sägezahn, Filter schließt schnell -> perlig statt gehalten
-    o.type = 'sawtooth'; o.frequency.value = fr;
-    f.type = 'lowpass'; f.Q.value = 2; f.frequency.setValueAtTime(4500, t); f.frequency.exponentialRampToValueAtTime(700, t + dur * .7);
-    this.env(g, t, .09 * v, .004, dur); o.connect(f); f.connect(g); o.start(t); o.stop(t + dur + .05);
+    const f = c.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = 2;
+    f.frequency.setValueAtTime(L.cut * 1.5, t); f.frequency.exponentialRampToValueAtTime(Math.max(300, L.cut * .2), t + d * .8);
+    f.connect(g); this.env(g, t, .09 * v, L.att, d);
+    const o = this.osc(L.kind === 'square' ? 'square' : 'sawtooth', fr, t, t + d + .05, f);
+    if (L.vib){ const l = c.createOscillator(), lg = c.createGain(); l.frequency.value = 5; lg.gain.value = fr * .01 * L.vib; l.connect(lg); lg.connect(o.frequency); l.start(t); l.stop(t + d + .05); }
   }
   keys(t, midi, v){
     const c = this.ctx, g = c.createGain(); g.connect(this.bus); g.connect(this.dIn);
     this.env(g, t, .09 * v, .003, 1.1);
     [[1, 'sine', 1], [2, 'triangle', .3], [3, 'sine', .12]].forEach(([r, type, a]) => { const o = c.createOscillator(), og = c.createGain(); o.type = type; o.frequency.value = mtof(midi) * r; og.gain.value = a; o.connect(og); og.connect(g); o.start(t); o.stop(t + 1.2); });
   }
+  keysChord(t, notes, v){ notes.forEach(n => this.keys(t, n, v * .6)); }
   tom(t, k, v){
     const c = this.ctx, o = c.createOscillator(), g = c.createGain(), f0 = [110, 130, 155, 185][k] || 140;
     o.type = 'sine'; o.frequency.setValueAtTime(f0 * 1.6, t); o.frequency.exponentialRampToValueAtTime(f0, t + .12);
     this.env(g, t, .45 * v, .002, .22); o.connect(g); g.connect(this.bus); o.start(t); o.stop(t + .3);
-  }
-  bell(t, midi){
-    const c = this.ctx, g = c.createGain(); this.env(g, t, .06, .002, .25); g.connect(this.bus);
-    [1, 1.48].forEach(r => { const o = c.createOscillator(); o.type = 'square'; o.frequency.value = mtof(midi) * r; o.connect(g); o.start(t); o.stop(t + .3); });
   }
   riser(t, dur){
     const c = this.ctx, n = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
@@ -689,6 +774,12 @@ class Music {
     f.frequency.setValueAtTime(300, t); f.frequency.exponentialRampToValueAtTime(7000, t + dur);
     g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.2, t + dur); g.gain.linearRampToValueAtTime(0, t + dur + .02);
     n.connect(f); f.connect(g); g.connect(this.bus); n.start(t); n.stop(t + dur + .05);
+  }
+  downlifter(t){
+    const c = this.ctx, n = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+    n.buffer = this.noise; n.loop = true; f.type = 'bandpass'; f.Q.value = 2;
+    f.frequency.setValueAtTime(6000, t); f.frequency.exponentialRampToValueAtTime(200, t + 2);
+    this.env(g, t, .15, .01, 2); n.connect(f); f.connect(g); g.connect(this.bus); n.start(t); n.stop(t + 2.1);
   }
   boom(t){
     const c = this.ctx, o = c.createOscillator(), g = c.createGain();
@@ -698,11 +789,52 @@ class Music {
   }
   finale(t){
     const ch = this.plan.chapters[this.plan.chapters.length - 1];
-    this.pad(t, [0,2,4,7].map(k => degMidi(ch.root + 12, k)), 6, 1.2, .6);
+    this.pad(t, [0, 2, 4, 7].map(k => degMidi(ch.root + 12, k, ch.gen.scale)), 6, 1.2);
     this.boom(t);
   }
 }
 
+/* ---------------- Song-Export: den ganzen Durchlauf als Audiodatei rendern ---------------- */
+async function renderSong(plan, events, onProg){
+  const sr = 32000, parts = [], tails = 3;
+  for (let c = 0; c < plan.chapters.length; c++){
+    const ch = plan.chapters[c], dur = ch.endT - ch.startT + tails + (c === plan.chapters.length - 1 ? 4 : 0);
+    const oc = new OfflineAudioContext(1, Math.ceil(sr * dur), sr);
+    const m = new Music(oc); m.plan = plan; m.t0 = -ch.startT + .02;
+    plan.segs.filter(s => s.ch === c).forEach(seg => { for (let step = 0; step < seg.bars * 16; step++) m.playStep(seg, step, m.t0 + seg.startT + step * seg.stepDur); });
+    if (c === plan.chapters.length - 1) m.finale(m.t0 + plan.total);
+    (events || []).forEach(e => {
+      if (e.t < ch.startT || e.t >= ch.endT) return;
+      if (e.type === 'shot' && e.n != null) m.playerNote(e.t, e.n, m.t0 + e.t);
+      if (e.type === 'kill') m.stinger(m.t0 + e.t);
+    });
+    parts.push({start: ch.startT, data: (await oc.startRendering()).getChannelData(0)});
+    onProg && onProg((c + 1) / plan.chapters.length);
+  }
+  const total = Math.ceil(sr * (plan.total + 4)), out = new Float32Array(total);
+  parts.forEach(p => { const off = Math.floor(p.start * sr); for (let i = 0; i < p.data.length && off + i < total; i++) out[off + i] += p.data[i]; });
+  let peak = 0; for (let i = 0; i < total; i++) peak = Math.max(peak, Math.abs(out[i]));
+  if (peak > .98) for (let i = 0; i < total; i++) out[i] *= .98 / peak;
+  return {sr, data: out};
+}
+function encodeWav(song){
+  const n = song.data.length, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+  const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, song.sr, true); v.setUint32(28, song.sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
+  for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, clamp(song.data[i], -1, 1) * 32767, true);
+  return new Blob([buf], {type: 'audio/wav'});
+}
+async function encodeMp3(song, onProg){
+  const enc = new lamejs.Mp3Encoder(1, song.sr, 160), n = song.data.length, chunks = [], block = 1152 * 20;
+  const pcm = new Int16Array(n); for (let i = 0; i < n; i++) pcm[i] = clamp(song.data[i], -1, 1) * 32767;
+  for (let i = 0; i < n; i += block){
+    const b = enc.encodeBuffer(pcm.subarray(i, i + block)); if (b.length) chunks.push(new Uint8Array(b));
+    if ((i / block) % 40 === 0){ onProg && onProg(i / n); await new Promise(r => setTimeout(r, 0)); }
+  }
+  const e = enc.flush(); if (e.length) chunks.push(new Uint8Array(e));
+  return new Blob(chunks, {type: 'audio/mpeg'});
+}
 /* ---------------- Look je Stil (Abendstimmung, Nacht, Smog …) ---------------- */
 const LOOK = {
   synth:  {top:'#1d1236', hor:'#ff8a5c', sun:'#ffb070', sunI:2.2, hemiS:'#a592e0', hemiG:'#3a2a2a', hemiI:.8,  fog:'#7a4660', fogD:.010, exp:.9,  win:.45, dir:[-.6,.16,-.78], mood:'nostalgisch, neonfarben, sehnsüchtig'},
@@ -1516,9 +1648,9 @@ function loadEnv(style){
 }
 // Waffen: Gewehr, Maschinenpistole, Pistole
 const WEAPONS = {
-  gewehr:  {name: 'Gewehr', key: 'Digit1', len: .66, rate: .26, dmg: 2, auto: false, spread: 0, kick: 1, pos: [.17, -.18, -.38], flash: -.62},
-  mp:      {name: 'MP', key: 'Digit2', len: .56, rate: .085, dmg: .7, auto: true, spread: .018, kick: .55, pos: [.15, -.16, -.33], flash: -.56},
-  pistole: {name: 'Pistole', key: 'Digit3', len: .18, rate: .19, dmg: 1.1, auto: false, spread: .006, kick: 1.4, pos: [.14, -.14, -.36], flash: -.3}
+  gewehr:  {name: 'Gewehr', key: 'Digit1', len: .66, rate: .26, dmg: 2, auto: false, spread: 0, kick: 1, pos: [.25, -.25, -.3], flash: -.62},
+  mp:      {name: 'MP', key: 'Digit2', len: .56, rate: .085, dmg: .7, auto: true, spread: .018, kick: .55, pos: [.24, -.24, -.29], flash: -.56},
+  pistole: {name: 'Pistole', key: 'Digit3', len: .18, rate: .19, dmg: 1.1, auto: false, spread: .006, kick: 1.4, pos: [.21, -.2, -.31], flash: -.3}
 };
 const W_ORDER = ['gewehr', 'mp', 'pistole'];
 const weaponModels = {};
@@ -1735,7 +1867,7 @@ function radioCtx(c){
   const acc = s.shots ? Math.round(100 * s.hits / s.shots) : 0;
   return [PREMISE,
     `Diese Runde: ${story.world.stadt}, Gegner ${story.world.gegner}, Mission ${story.world.mission}.`,
-    `Musik gerade: ${st.name}, ${ch.bpm} BPM, Stimmung ${LOOK[ch.style].mood}, Abschnitt ${SECT_DE[mi.name]}. Kapitel ${c+1} von ${plan.chapters.length}. Ort: ${DISTRICT[ch.style].name}, Signalmast noch ${plan.beacons[c].reached ? 'schon eingeschaltet' : Math.round(Math.hypot(plan.beacons[c].x - player.x, plan.beacons[c].z - player.z)) + ' Meter entfernt'}.`,
+    `Musik gerade: ${st.name}, ${ch.bpm} BPM, ${MODE_DE[ch.gen.mode]}, Stimmung ${LOOK[ch.style].mood}, Abschnitt ${SECT_DE[mi.name]}. Kapitel ${c+1} von ${plan.chapters.length}. Ort: ${DISTRICT[ch.style].name}, Signalmast noch ${plan.beacons[c].reached ? 'schon eingeschaltet' : Math.round(Math.hypot(plan.beacons[c].x - player.x, plan.beacons[c].z - player.z)) + ' Meter entfernt'}.`,
     `Lage: ${s.kills} Drohnen zerstört in diesem Kapitel, Treffsicherheit ${acc} %, ${s.deaths} Zusammenbrüche, Lebensenergie ${Math.round(player.hp)} %, Spielweise ${playStyle(s)}.`,
     `Letzte Funksprüche:\n${story.radio.slice(-4).map(l => '- ' + l.text).join('\n') || '- (keine)'}`].join('\n');
 }
@@ -1778,7 +1910,7 @@ Diese Runde: Stadt/Viertel "${story.world.stadt}", Macht der Stille "${story.wor
 Bisherige Geschichte:
 ${storySoFar(c)}
 
-Kapitel ${c+1} von ${plan.chapters.length} wurde gerade gespielt. Musik dieses Kapitels: ${st.name}, ${ch.bpm} BPM, Stimmung: ${LOOK[ch.style].mood}. Der Song lief so: ruhiges Intro, Strophe, Aufbau (Drohnen rücken an), Drop (voller Angriff, eine Druckwelle aus Bass), Break (plötzliche Stille, die Drohnen lösen sich auf), noch ein Aufbau und Drop, dann ein ruhiges Outro.
+Kapitel ${c+1} von ${plan.chapters.length} wurde gerade gespielt. Musik dieses Kapitels: ${st.name}, ${ch.bpm} BPM, Tonart ${MODE_DE[ch.gen.mode]}, Stimmung: ${LOOK[ch.style].mood}. Der Song lief so: ruhiges Intro, Strophe, Aufbau (Drohnen rücken an), Drop (voller Angriff, eine Druckwelle aus Bass), Break (plötzliche Stille, die Drohnen lösen sich auf), noch ein Aufbau und Drop, dann ein ruhiges Outro.
 Was in diesem Kapitel wirklich passiert ist:
 ${chapterFacts(c).map(f => '- ' + f).join('\n')}
 Funksprüche in diesem Kapitel:
@@ -1951,7 +2083,7 @@ function setupMenuCity(style){ resetCity(42, () => style); clearBeacons(); updat
 const curCh = () => musicAt(plan, music.time()).ch;
 function targetBeacon(){ const c = curCh(); for (let i = c; i < plan.beacons.length; i++) if (!plan.beacons[i].reached) return plan.beacons[i]; return null; }
 // Weg entlang der Straßen zum Signalmast
-let autoPath = [], autoT = -99;
+let autoPath = [], autoT = -99, lastLookAt = 0;
 function planPath(px, pz, bx, bz){
   const sx = Math.round(px / BLK) * BLK, sz = Math.round(pz / BLK) * BLK, path = [];
   const onV = Math.abs(px - sx) < ROAD - 1, onH = Math.abs(pz - sz) < ROAD - 1;
@@ -1959,6 +2091,14 @@ function planPath(px, pz, bx, bz){
   if (onV && !onH) path.push([sx, pz]); else if (onH && !onV) path.push([px, sz]);
   path.push([sx, bz], [bx, bz]);
   return path;
+}
+// Richtung zum nächsten Wegpunkt bzw. Signalmast (Einheitsvektor x/z)
+function routeDir(){
+  const bc = targetBeacon(); let tx, tz;
+  if (autoPath.length && settings.autorun){ tx = autoPath[0][0] - player.x; tz = autoPath[0][1] - player.z; if (Math.hypot(tx, tz) < 4 && autoPath[1]){ tx = autoPath[1][0] - player.x; tz = autoPath[1][1] - player.z; } }
+  else if (bc){ tx = bc.x - player.x; tz = bc.z - player.z; }
+  else { tx = -Math.sin(player.yaw); tz = -Math.cos(player.yaw); }
+  const l = Math.hypot(tx, tz) || 1; return [tx / l, tz / l];
 }
 function vibrate(ms){ if (settings.vibrate && navigator.vibrate) try { navigator.vibrate(ms); } catch(e){} }
 function startRun(){
@@ -1979,15 +2119,15 @@ function startRun(){
 function ev(type, data){ run.events.push(Object.assign({t: +music.time().toFixed(3), type}, data)); }
 function targetCount(mi){ return {intro: 1, strophe: 3, aufbau: 5, drop: 7, break: 0, bridge: 3, outro: 2}[mi.name] + (mi.name === 'break' ? 0 : mi.ch * 2); }
 function spawnEnemy(type){
-  const bc = targetBeacon(), toB = bc ? Math.atan2(bc.z - player.z, bc.x - player.x) : -Math.PI/2 - player.yaw;
+  const toB = routeDir(), ang = Math.atan2(toB[1], toB[0]);
   let x = 0, z = 0, ok = false;
   for (let n = 0; n < 30 && !ok; n++){
-    const a = toB + (Math.random() - .5) * Math.PI * (n < 15 ? 1.2 : 2), r = 18 + Math.random() * 16;
+    const a = ang + (Math.random() - .5) * (n < 20 ? .8 : 1.4), r = 22 + Math.random() * 22;
     x = player.x + Math.cos(a) * r; z = player.z + Math.sin(a) * r;
     ok = !collidersAround(x, z, 3).some(b => b.maxy > 3 && x > b.minx - 1.5 && x < b.maxx + 1.5 && z > b.minz - 1.5 && z < b.maxz + 1.5);
   }
   if (!ok) return;
-  enemies.push({id: nextId++, type, x, z, y: 16, hp: type ? 9 : 2, cd: 1 + Math.random(), ph: Math.random()*6.28, side: Math.random() < .5 ? -1 : 1, mesh: makeDrone(type), vx: 0, vz: 0});
+  enemies.push({id: nextId++, type, x, z, y: 16, hp: type ? 9 : 2, cd: 1 + Math.random(), ph: Math.random()*6.28, side: Math.random() < .5 ? -1 : 1, mesh: makeDrone(type), vx: 0, vz: 0, lane: (Math.random() - .5) * 9, hold: 10 + Math.random() * 12});
 }
 function removeEnemy(e){ scene.remove(e.mesh); enemies.splice(enemies.indexOf(e), 1); }
 const eye = () => [player.x, 1.6, player.z];
@@ -2020,7 +2160,8 @@ function fire(t, auto){
   const cy = Math.cos(player.yaw), sy = Math.sin(player.yaw);
   const muzzle = [o[0] + cy*.2 + d[0]*.7, o[1] - .17 + d[1]*.7, o[2] - sy*.2 + d[2]*.7];
   spawnTracer(muzzle, end);
-  ev('shot', {a: muzzle.map(v => +v.toFixed(2)), b: end.map(v => +v.toFixed(2)), beat: onBeat ? 1 : 0, h: hitE ? 1 : 0});
+  const note = onBeat && music ? music.playerNote(t, combo - 1) : null;
+  ev('shot', {a: muzzle.map(v => +v.toFixed(2)), b: end.map(v => +v.toFixed(2)), beat: onBeat ? 1 : 0, h: hitE ? 1 : 0, n: note});
   if (hitE){
     s.hits++; if (onBeat) s.beatHits++;
     hitE.hp -= (onBeat ? 2 + Math.min(combo, 6) * .25 : 1) * W.dmg; hitT = .18; s.wk[player.weapon || 'gewehr'] += 1; vibrate(12);
@@ -2029,6 +2170,7 @@ function fire(t, auto){
       s.kills++; run.total.kills++;
       spawnBoom([hitE.x, hitE.y, hitE.z], hitE.type ? 7 : 4);
       ev('kill', {p: [+hitE.x.toFixed(2), +hitE.y.toFixed(2), +hitE.z.toFixed(2)], k: hitE.type, beat: onBeat ? 1 : 0});
+      if (music && ctx && ctx.state === 'running') music.stinger(ctx.currentTime);
       removeEnemy(hitE);
     }
   } else if (best < 89) spawnSparks(end, false);
@@ -2099,7 +2241,7 @@ function updateGame(t, dt){
     let ml = Math.hypot(mx, mz); if (ml > 1){ mx /= ml; mz /= ml; ml = 1; }
     const cy = Math.cos(player.yaw), sy = Math.sin(player.yaw);
     let wx = mx * cy + mz * sy, wz = -mx * sy + mz * cy;
-    let sp = 7 * (input.sprint ? 1.4 : 1);
+    let sp = 7 * (input.sprint ? 1.4 : 1), autoMoving = false;
     if (ml > .1) autoT = -99;
     else if (settings.autorun){
       const bc = targetBeacon();
@@ -2107,7 +2249,7 @@ function updateGame(t, dt){
         if (!autoPath.length || t - autoT > 4){ autoPath = planPath(player.x, player.z, bc.x, bc.z); autoT = t; }
         while (autoPath.length > 1 && Math.hypot(autoPath[0][0] - player.x, autoPath[0][1] - player.z) < 2.5) autoPath.shift();
         const w = autoPath[0], dx = w[0] - player.x, dz = w[1] - player.z, dl = Math.hypot(dx, dz);
-        if (dl > 2.5){ wx = dx / dl * .85; wz = dz / dl * .85; ml = .85; sp = 6.5; }
+        if (dl > 2.5){ wx = dx / dl * .85; wz = dz / dl * .85; ml = .85; sp = 6.5; autoMoving = true; }
       }
     }
     moving = Math.min(1, ml);
@@ -2117,6 +2259,7 @@ function updateGame(t, dt){
     if (player.dashT > 0){ player.dashT -= dt; sp = 21; if (ml < .1){ wx = -sy; wz = -cy; } }
     const ox = player.x, oz = player.z;
     player.x += wx * sp * dt; player.z += wz * sp * dt;
+    if (autoMoving && performance.now() - lastLookAt > 1400 && !aimTarget(.2)){ const ty = Math.atan2(-wx, -wz); player.yaw += wrapAng(ty - player.yaw) * Math.min(1, dt * 1.6); player.pitch *= 1 - Math.min(1, dt * 1.5); }
     pushOut(player, .5);
     st.dist += Math.hypot(player.x - ox, player.z - oz);
     // Signalmast erreicht?
@@ -2151,10 +2294,13 @@ function updateGame(t, dt){
   const fireBeat = beatIdx !== lastBeatIdx; lastBeatIdx = beatIdx;
   for (const e of [...enemies]){
     const dx = player.x - e.x, dz = player.z - e.z, dd = Math.hypot(dx, dz) || 1;
-    const want = e.type ? 6 : 9 + (e.id % 4);
-    const spd = (e.type ? 2.4 : 3.6) * (.7 + mi.energy * .6);
-    let vx = 0, vz = 0;
-    if (dd > want){ vx = dx/dd; vz = dz/dd; } else { vx = -dz/dd * e.side; vz = dx/dd * e.side; }
+    // Stellung halten: auf der Strecke zwischen dir und dem Signalmast
+    const rd = routeDir(), hold = (e.type ? 8 : e.hold) * (.8 + .2 * Math.sin(t * .7 + e.ph));
+    const gx = player.x + rd[0] * hold - rd[1] * e.lane, gz = player.z + rd[1] * hold + rd[0] * e.lane;
+    const tx = gx - e.x, tz = gz - e.z, tl = Math.hypot(tx, tz) || 1;
+    const spd = (e.type ? 2.6 : 4.2) * (.75 + mi.energy * .6) * Math.min(1.6, .4 + tl / 6);
+    let vx = tx / tl, vz = tz / tl;
+    if (tl < 1.5){ vx = -rd[1] * e.side * .4; vz = rd[0] * e.side * .4; if (Math.random() < .01) e.side *= -1; }
     e.vx = lerp(e.vx, vx * spd, .08); e.vz = lerp(e.vz, vz * spd, .08);
     e.x += e.vx * dt; e.z += e.vz * dt; pushOut(e, e.type ? 1.8 : .9, e.y);
     const hy = e.type ? 2.6 + Math.sin(t*1.5 + e.ph)*.15 : 2.8 + Math.sin(t*1.7 + e.ph)*.6;
@@ -2198,7 +2344,7 @@ function updateGame(t, dt){
   gun.visible = player.alive;
   const WP = WEAPONS[player.weapon || 'gewehr'].pos;
   gun.position.set(WP[0] + Math.cos(player.bob * .5) * .007 * moving, WP[1] + Math.abs(Math.sin(player.bob * .5)) * .009 * moving - recoil * .008, WP[2] + recoil * .035);
-  gun.rotation.x = recoil * .07; gun.scale.setScalar(Object.keys(weaponModels).length ? 1 : .72);
+  gun.rotation.x = recoil * .07; gun.rotation.y = .07; gun.scale.setScalar(Object.keys(weaponModels).length ? 1 : .72);
   flashT -= dt; gun.userData.flash.visible = flashT > 0; gun.userData.flash.rotation.z = Math.random() * 3; gun.userData.light.intensity = flashT > 0 ? 3 : 0;
   gun.userData.strip.material.color.copy(palette.cold).multiplyScalar(.6 + pulse);
   followSun(player.x, player.z);
@@ -2293,6 +2439,8 @@ function endRun(){
   enemies.forEach(e => scene.remove(e.mesh)); enemies = []; bolts = []; hideBolts(); gun.visible = false;
   run.endedAt = music.time();
   run.chaptersPlayed = c + 1;
+  $('#song-info').textContent = songInfo(); $('#song-status').textContent = '';
+  run.beatNotes = run.events.filter(e => e.n != null).length; $('#song-notes').textContent = run.beatNotes ? `Du hast ${run.beatNotes} Töne im Takt beigesteuert.` : 'Tipp: Schüsse genau im Takt spielen Töne in den Song.';
   // Kapitel, die noch fehlen, nachschreiben (bei vorzeitigem Ende nur bis zum aktuellen)
   for (let i = 0; i <= c; i++) writeChapter(i);
   const acc = run.stats.reduce((a, s) => [a[0] + s.hits, a[1] + s.shots, a[2] + s.beatHits], [0, 0, 0]);
@@ -2306,6 +2454,32 @@ async function waitThenTitle(c){
   const iv = setInterval(() => { if (story.chapters.slice(0, c + 1).every(x => x && x.done)){ clearInterval(iv); writeTitle(); } }, 1000);
 }
 const fmtTime = s => `${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
+// Song des Durchlaufs exportieren (mit deinen Tönen im Takt)
+let songBusy = false;
+$('#btn-song').onclick = async () => {
+  if (songBusy || !run) return; songBusy = true;
+  const st = $('#song-status'), btn = $('#btn-song'); btn.disabled = true;
+  try {
+    st.textContent = 'Song wird gemischt … 0 %';
+    const end = Math.min(plan.total, run.endedAt || plan.total);
+    const p2 = Object.assign({}, plan, {chapters: plan.chapters.filter(c => c.startT < end)});
+    p2.segs = plan.segs.filter(s => s.ch < p2.chapters.length); p2.total = p2.chapters[p2.chapters.length - 1].endT;
+    const song = await renderSong(p2, run.events, k => { st.textContent = `Song wird gemischt … ${Math.round(k * 100)} %`; });
+    let blob, ext = 'wav';
+    if (!inClaude && !window.lamejs) await loadScript('../lame.min.js').catch(() => {});
+    if (window.lamejs){ st.textContent = 'MP3 wird erstellt …'; blob = await encodeMp3(song, k => { st.textContent = `MP3 wird erstellt … ${Math.round(k * 100)} %`; }); ext = 'mp3'; }
+    else blob = encodeWav(song);
+    const name = fileName(story.title || 'musify-song') + '.' + ext;
+    await saveFile(name, blob, blob.type);
+    st.textContent = `Gespeichert: ${name} (${(blob.size / 1e6).toFixed(1)} MB, ${fmtTime(song.data.length / song.sr)})`;
+  } catch(e){
+    st.textContent = e && e.code === 'declined' ? 'Speichern abgebrochen.' : inClaude ? 'In der Claude-Ansicht lassen sich keine Audiodateien speichern. Spiel den Durchlauf im Hub, dort klappt der Export.' : 'Export hat nicht geklappt.';
+  }
+  btn.disabled = false; songBusy = false;
+};
+function songInfo(){
+  return plan.chapters.filter(c => c.startT < (run.endedAt || plan.total)).map((c, i) => `Song ${i + 1}: ${STYLES[c.style].name}, ${c.bpm} BPM, ${MODE_DE[c.gen.mode]}${c.gen.swing ? ', Swing' : ''}${c.gen.drive ? ', verzerrt' : ''}`).join(' · ');
+}
 $('#btn-again').onclick = () => { stopFilm(); if (reading) tts.stop(); mode = 'menu'; setupMenuCity(styleKey === 'setlist' ? 'synth' : styleKey); applyLook(styleKey === 'setlist' ? 'synth' : styleKey); menuT = 0; resize(); show('#scr-start'); };
 $('#btn-json').onclick = async () => {
   if (!run) return;
@@ -2343,6 +2517,7 @@ addEventListener('mouseup', () => { if (drag && drag.moved < 6 && mode === 'game
 addEventListener('mousemove', e => {
   if (mode !== 'game' || isCoarse) return;
   const k = .0022 * settings.sens;
+  lastLookAt = performance.now();
   if (document.pointerLockElement === glCanvas){ input.lookX += e.movementX * k; input.lookY += e.movementY * k; }
   else if (drag){ const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.moved += Math.abs(dx) + Math.abs(dy); input.lookX += dx * k * 2; input.lookY += dy * k * 2; drag.x = e.clientX; drag.y = e.clientY; }
 });
@@ -2352,7 +2527,7 @@ const touchEl = $('#touch'), joyEl = $('#joy'), joyKnob = $('#joy i');
 const T = {joy: null, look: null, fire: null};
 function joyHome(){ joyEl.classList.add('idle'); joyEl.style.left = '130px'; joyEl.style.top = (innerHeight - 140) + 'px'; joyKnob.style.transform = ''; }
 joyHome(); addEventListener('resize', joyHome);
-function lookBy(dx, dy){ const k = .0046 * settings.sens * (1000 / Math.max(700, Math.min(innerWidth, 1400))), acc = 1 + Math.min(Math.hypot(dx, dy), 40) / 40 * .9; input.lookX += dx * k * acc; input.lookY += dy * k * acc * .8; }
+function lookBy(dx, dy){ lastLookAt = performance.now(); const k = .0046 * settings.sens * (1000 / Math.max(700, Math.min(innerWidth, 1400))), acc = 1 + Math.min(Math.hypot(dx, dy), 40) / 40 * .9; input.lookX += dx * k * acc; input.lookY += dy * k * acc * .8; }
 touchEl.addEventListener('touchstart', e => {
   e.preventDefault();
   if (mode !== 'game') return;
