@@ -244,6 +244,19 @@ button:disabled{ box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 2px 0 rgba(0
 #btn-hub:active{ transform: translateY(3px); box-shadow: inset 0 3px 6px rgba(0,0,0,.4), 0 1px 0 rgba(0,0,0,.5); }
 @media (prefers-reduced-motion: reduce){ button{ transition: none !important; } }
 </style>
+<style id="dock-unten">
+/* v147: Play-Reihe ganz unten am Rand, Tab-Leiste direkt darüber */
+#pbar{bottom:0 !important;border-bottom:none !important;padding-bottom:calc(6px + env(safe-area-inset-bottom,0px)) !important}
+#tabs{padding-bottom:6px !important;border-top:1px solid #242b3d}
+</style>
+<script>
+(function(){
+  function dock(){ var pb = document.getElementById('pbar'), t = document.getElementById('tabs'); if (!pb || !t) return false;
+    var hid = getComputedStyle(pb).display === 'none'; t.style.setProperty('bottom', (hid ? 0 : pb.offsetHeight) + 'px', 'important'); return true; }
+  var n = 0, iv = setInterval(function(){ if (dock() || ++n > 100){ clearInterval(iv); var pb = document.getElementById('pbar'); if (pb && window.ResizeObserver) new ResizeObserver(dock).observe(pb); } }, 100);
+  window.addEventListener('resize', dock);
+})();
+</script>
 <div id="vsb"><i></i></div>
 
 <div id="sticky">
@@ -257,7 +270,7 @@ button:disabled{ box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 2px 0 rgba(0
   </div>
   <div class="viz" id="viz"></div>
 </header>
-<div id="topbar" style="display:flex;gap:8px;align-items:center;margin:0 0 6px;"><a id="btn-hub" href="hub/" style="flex:1;padding:8px;border-radius:12px;font-weight:700;font-size:.85rem;text-align:center;text-decoration:none;color:#04121a;background:var(--accent);">🧭 Alle Apps (Hub)</a><script>if (window.top !== window.self) document.getElementById('btn-hub').style.display = 'none';</script><button id="btn-reload" style="flex:1;padding:8px;border-radius:12px;font-weight:700;font-size:.85rem;">🔄 Neueste Version laden</button><span style="font-size:.7rem;color:var(--muted);white-space:nowrap;">Version 146</span></div>
+<div id="topbar" style="display:flex;gap:8px;align-items:center;margin:0 0 6px;"><a id="btn-hub" href="hub/" style="flex:1;padding:8px;border-radius:12px;font-weight:700;font-size:.85rem;text-align:center;text-decoration:none;color:#04121a;background:var(--accent);">🧭 Alle Apps (Hub)</a><script>if (window.top !== window.self) document.getElementById('btn-hub').style.display = 'none';</script><button id="btn-reload" style="flex:1;padding:8px;border-radius:12px;font-weight:700;font-size:.85rem;">🔄 Neueste Version laden</button><span style="font-size:.7rem;color:var(--muted);white-space:nowrap;">Version 147</span></div>
 <div class="tr">
   <button id="btn-play" class="play-btn">▶ PLAY</button>
   <button id="btn-newhit">🎲 Shuffle</button>
