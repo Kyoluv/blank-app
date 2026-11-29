@@ -1,0 +1,2114 @@
+<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="icon" href="../icon-192.png"><link rel="apple-touch-icon" href="../apple-touch-icon.png"></head><body>
+<title>Musify Shooter</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="theme-color" content="#07070d">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=IBM+Plex+Sans:ital,wght@0,400;0,600;1,400&family=IBM+Plex+Mono:wght@500&family=Literata:ital,opsz,wght@0,7..72,400;1,7..72,400&display=swap">
+<style>
+/* Layout: one full-screen 3D stage; menus, story pages, HUD and film controls float above it. Single dark look by choice. */
+:root{
+  color-scheme:dark;
+  --ink:#08080c;
+  --panel:rgba(14,14,20,.9);
+  --paper:#15141a;
+  --line:#2e2c3a;
+  --text:#f0eef6;
+  --mut:#a9a6b8;
+  --hot:#ff3d9a;
+  --cold:#38e6ff;
+  --ok:#5dffa0;
+  --warn:#ffb020;
+  --f-display:"Chakra Petch","Segoe UI",system-ui,sans-serif;
+  --f-body:"IBM Plex Sans",system-ui,-apple-system,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+  --f-prose:"Literata",Georgia,"Times New Roman",serif;
+}
+[hidden]{display:none!important}
+html,body{height:100%;overflow:hidden}
+body{background:var(--ink);color:var(--text);font-family:var(--f-body);-webkit-user-select:none;user-select:none;touch-action:none;overscroll-behavior:none}
+*{box-sizing:border-box}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--cold);outline-offset:2px}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
+#film{display:block;width:100%;max-width:100%;aspect-ratio:16/9;background:#000;border-radius:10px}
+
+/* ---------- Screens ---------- */
+.screen{position:fixed;inset:0;z-index:20;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;align-items:flex-start;justify-content:center;
+  padding-block:calc(env(safe-area-inset-top,0px) + 24px) calc(env(safe-area-inset-bottom,0px) + 32px);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  background:linear-gradient(180deg,rgba(8,8,12,.6),rgba(8,8,12,.94) 55%);touch-action:pan-y}
+.box{width:100%;max-width:680px;margin:auto 0;display:flex;flex-direction:column;gap:16px}
+.kicker{font-family:var(--f-mono);font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--cold)}
+h1{font-family:var(--f-display);font-weight:700;font-size:clamp(40px,10vw,76px);line-height:.92;margin:0;text-wrap:balance}
+h1 em{font-style:normal;color:var(--hot);display:block}
+h2{font-family:var(--f-display);font-size:24px;margin:0;text-wrap:balance}
+p{margin:0;line-height:1.55;color:var(--mut);max-width:62ch}
+.chain{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.chain div{border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--panel);min-width:0}
+.chain b{display:block;font-family:var(--f-display);font-size:15px}
+.chain span{font-size:12px;color:var(--mut);line-height:1.4;display:block;margin-top:3px}
+.styles{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+.styles button{background:var(--panel);border:1.5px solid var(--line);border-radius:10px;padding:12px;text-align:left;min-height:64px}
+.styles button b{display:block;font-family:var(--f-display);font-size:16px}
+.styles button span{font-family:var(--f-mono);font-size:11px;color:var(--mut)}
+.styles button[aria-pressed="true"]{border-color:var(--hot);box-shadow:0 0 0 1px var(--hot) inset,0 0 18px -6px var(--hot)}
+.go{background:var(--hot);color:#12020a;border:none;border-radius:12px;padding:16px 20px;font-family:var(--f-display);font-weight:700;font-size:20px;letter-spacing:.04em;min-height:56px}
+.go:disabled{opacity:.45}
+.ghost{background:transparent;border:1.5px solid var(--line);border-radius:12px;padding:12px 16px;min-height:50px;font-weight:600}
+.ghost:disabled{opacity:.45}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.row>*{flex:1 1 200px}
+.keys{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 14px;font-size:13px;color:var(--mut)}
+.keys b{font-family:var(--f-mono);color:var(--text);font-weight:500}
+.card{border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.speaker{font-family:var(--f-mono);font-size:12px;letter-spacing:.14em;color:var(--cold);text-transform:uppercase}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+.stats div{border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--panel)}
+.stats b{display:block;font-family:var(--f-mono);font-size:22px;font-variant-numeric:tabular-nums}
+.stats span{font-size:12px;color:var(--mut)}
+.note{font-size:12.5px;color:var(--mut)}
+.status{font-family:var(--f-mono);font-size:13px;color:var(--warn);min-height:1.3em}
+.set{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 14px;align-items:center;font-size:15px}
+.set input[type=range]{width:min(240px,40vw);accent-color:var(--hot);height:32px}
+.set input[type=checkbox]{width:26px;height:26px;accent-color:var(--hot)}
+.set small{display:block;color:var(--mut);font-size:12px}
+
+/* ---------- Story pages ---------- */
+.prose{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:clamp(18px,4vw,34px);font-family:var(--f-prose);font-size:clamp(17px,2.2vw,19px);line-height:1.7;color:#ece8f2;-webkit-user-select:text;user-select:text}
+.prose h3{font-family:var(--f-display);font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:var(--cold);margin:0 0 4px;font-weight:500}
+.prose h4{font-family:var(--f-prose);font-size:clamp(24px,3.4vw,30px);font-weight:400;font-style:italic;margin:0 0 14px;line-height:1.2;text-wrap:balance;color:#fff}
+.prose p{color:inherit;max-width:64ch;margin:0 0 1em}
+.prose section+section{margin-top:28px;padding-top:24px;border-top:1px solid var(--line)}
+.prose .radio{font-family:var(--f-body);font-size:14px;color:var(--mut);border-left:2px solid var(--cold);padding-left:10px;margin:0 0 .8em}
+.writing::after{content:"▍";color:var(--hot);animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:0}}
+.shot{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--panel);display:flex;flex-direction:column;gap:8px}
+.shot .meta{font-family:var(--f-mono);font-size:12px;color:var(--cold)}
+.shot .de{font-size:15px;line-height:1.5}
+.shot .en{font-family:var(--f-mono);font-size:12.5px;line-height:1.5;color:var(--mut);background:#0c0c11;border-radius:8px;padding:10px;-webkit-user-select:text;user-select:text;overflow-wrap:anywhere}
+.shot button{align-self:flex-start;min-height:40px;padding:8px 14px}
+
+/* ---------- HUD ---------- */
+#hud{position:fixed;inset:0;z-index:10;pointer-events:none;font-family:var(--f-mono)}
+.hud-tl{position:absolute;top:calc(env(safe-area-inset-top,0px) + 10px);left:max(14px,env(safe-area-inset-left,0px));width:min(360px,40vw);display:flex;flex-direction:column;gap:5px}
+.hud-tl .sec{font-size:12px;letter-spacing:.12em;text-transform:uppercase;text-shadow:0 1px 3px #000}
+.hud-tl .sec b{color:var(--hot)}
+#tl{position:relative;display:flex;gap:2px;height:16px}
+#tl i{display:block;height:100%;border-radius:3px;background:rgba(0,0,0,.45);font-style:normal;font-size:9px;line-height:16px;text-align:center;color:rgba(255,255,255,.7);overflow:hidden;white-space:nowrap}
+#tl i.drop{background:rgba(255,61,154,.45)}
+#tl i.break{background:rgba(56,230,255,.35)}
+#tlm{position:absolute;top:-3px;bottom:-3px;width:2px;background:#fff;box-shadow:0 0 6px #fff}
+#hpwrap{margin-top:6px}
+#hpb{height:9px;border-radius:5px;background:rgba(0,0,0,.5);overflow:hidden;margin-top:3px}
+#hpb i{display:block;height:100%;width:100%;background:var(--ok);transition:width .15s}
+.hud-tr{position:absolute;top:calc(env(safe-area-inset-top,0px) + 10px);right:max(14px,env(safe-area-inset-right,0px));text-align:right;display:flex;flex-direction:column;gap:2px;font-variant-numeric:tabular-nums;text-shadow:0 1px 3px #000}
+.coarse .hud-tr{right:calc(max(14px,env(safe-area-inset-right,0px)) + 62px)}
+.hud-tr .big{font-family:var(--f-display);font-size:26px;font-weight:700}
+#combo{color:var(--hot);font-size:14px;min-height:1.2em}
+#cross{position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px 0 0 -2.5px;border-radius:50%;background:#fff;box-shadow:0 0 3px #000}
+#cross.lock{background:var(--hot)}
+#ring{position:absolute;left:50%;top:50%;width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:50%;border:2px solid rgba(255,255,255,.75);box-shadow:0 0 3px rgba(0,0,0,.6)}
+#ring.on{border-color:var(--hot)}
+#hitm{position:absolute;left:50%;top:50%;width:30px;height:30px;margin:-15px 0 0 -15px;opacity:0;font-size:30px;line-height:30px;text-align:center;color:#fff}
+#banner{position:absolute;left:0;right:0;top:26%;text-align:center;font-family:var(--f-display);font-weight:700;font-size:clamp(34px,8vw,72px);letter-spacing:.06em;opacity:0;text-shadow:0 0 24px var(--hot),0 2px 6px #000}
+#banner small{display:block;font-size:.3em;letter-spacing:.2em;color:var(--cold);text-shadow:0 1px 3px #000}
+#radio{position:absolute;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 12px);width:min(520px,calc(100vw - 2*min(380px,42vw) - 24px));min-width:min(300px,calc(100vw - 32px));background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--cold);border-radius:8px;padding:9px 12px;font-family:var(--f-body);font-size:14.5px;line-height:1.45;opacity:0;transition:opacity .3s}
+#radio .speaker{display:block;margin-bottom:2px}
+@media (max-width:820px){#radio{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 150px)}}
+#flash{position:absolute;inset:0;box-shadow:inset 0 0 140px 40px rgba(200,20,30,.75);opacity:0}
+
+/* ---------- Touch ---------- */
+#touch{position:fixed;inset:0;z-index:11;touch-action:none}
+#joy{position:absolute;width:140px;height:140px;margin:-70px 0 0 -70px;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:rgba(0,0,0,.18);pointer-events:none}
+#joy.idle{opacity:.45}
+#joy i{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;background:rgba(255,255,255,.4)}
+.tbtn{position:absolute;border-radius:50%;border:2px solid rgba(255,255,255,.45);background:rgba(0,0,0,.35);font-family:var(--f-display);font-weight:700;letter-spacing:.05em;touch-action:none;color:#fff}
+.tbtn.on{background:rgba(255,61,154,.4)}
+#t-fire{right:calc(max(24px,env(safe-area-inset-right,0px)) + 10px);bottom:calc(env(safe-area-inset-bottom,0px) + 70px);width:118px;height:118px;border-color:var(--hot);font-size:17px}
+#t-dash{right:calc(max(24px,env(safe-area-inset-right,0px)) + 142px);bottom:calc(env(safe-area-inset-bottom,0px) + 36px);width:76px;height:76px;font-size:13px}
+#t-pause{right:max(12px,env(safe-area-inset-right,0px));top:calc(env(safe-area-inset-top,0px) + 10px);width:50px;height:50px;font-size:15px}
+.thint{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 10px);font-family:var(--f-mono);font-size:11px;color:rgba(255,255,255,.55);text-shadow:0 1px 2px #000;white-space:nowrap}
+#rotate{position:fixed;inset:0;z-index:30;background:rgba(8,8,12,.92);display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;font-family:var(--f-display);font-size:22px}
+
+/* ---------- Film ---------- */
+#scr-film .box{max-width:1000px}
+.film-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.film-bar button{flex:0 1 auto}
+.toggle{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--mut)}
+.toggle input{width:22px;height:22px;accent-color:var(--hot)}
+@media (prefers-reduced-motion:reduce){#radio{transition:none}.writing::after{animation:none}}
+</style>
+
+<canvas id="gl"></canvas>
+
+<div id="hud" hidden>
+  <div class="hud-tl">
+    <div class="sec" id="h-sec">Kapitel <b>1</b> · Intro</div>
+    <div id="tl"><span id="tlm"></span></div>
+    <div id="hpwrap">
+      <div style="font-size:11px;display:flex;justify-content:space-between;text-shadow:0 1px 3px #000"><span>SIGNAL</span><span id="h-hp">100</span></div>
+      <div id="hpb"><i></i></div>
+    </div>
+  </div>
+  <div class="hud-tr">
+    <div class="big" id="h-kills">0</div>
+    <div style="font-size:11px">ABSCHÜSSE</div>
+    <div id="combo"></div>
+  </div>
+  <div id="ring"></div><div id="cross"></div><div id="hitm">×</div>
+  <div id="banner"></div>
+  <div id="radio"><span class="speaker" id="r-who">Echo</span><span id="r-text"></span></div>
+  <div id="flash"></div>
+</div>
+
+<div id="touch" hidden>
+  <div id="joy" class="idle"><i></i></div>
+  <button class="tbtn" id="t-dash" aria-label="Ausweichen">DASH</button>
+  <button class="tbtn" id="t-fire" aria-label="Feuern">FEUER</button>
+  <button class="tbtn" id="t-pause" aria-label="Pause">II</button>
+  <div class="thint">Links: laufen · Rechts wischen: zielen · Feuer halten und ziehen: schießen und zielen</div>
+</div>
+
+<div id="rotate" hidden>Bitte das Tablet quer halten.</div>
+
+<!-- Start -->
+<section class="screen" id="scr-start">
+  <div class="box">
+    <div class="kicker">Musify · Prototyp 2</div>
+    <h1>Musify<em>Shooter</em></h1>
+    <p>Die Musik baut das Gefecht, dein Spiel schreibt die Geschichte. Nach jedem Kapitel schreibt Echo weiter, und am Ende hast du eine ganze Erzählung, einen Hörfilm und das Drehbuch für einen Realfilm.</p>
+    <div class="chain">
+      <div><b>Musik</b><span>Aufbau = sie kommen, Drop = Angriff, Break = Atempause</span></div>
+      <div><b>Geschichte</b><span>Nach jedem Kapitel ein neues Stück Erzählung, aus deinem Spiel</span></div>
+      <div><b>Film</b><span>Hörfilm sofort, Drehbuch für Video-KI zum Mitnehmen</span></div>
+    </div>
+    <h2>Soundtrack wählen</h2>
+    <div class="styles" id="styles"></div>
+    <button class="go" id="btn-start">Mission starten</button>
+    <div class="status" id="start-status"></div>
+    <div class="card" id="set-start"><div class="speaker">Steuerung</div></div>
+    <div class="card">
+      <div class="speaker">So spielst du</div>
+      <div class="keys">
+        <span><b>Tablet</b> Daumen links laufen</span><span><b>Tablet</b> rechts wischen zielen</span>
+        <span><b>FEUER</b> halten und ziehen</span><span><b>DASH</b> ausweichen</span>
+        <span><b>PC</b> W A S D + Maus</span><span><b>PC</b> Shift ausweichen, Esc Pause</span>
+      </div>
+      <p class="note">Schüsse im Takt zählen doppelt. Ein Durchlauf hat 3 Kapitel mit je einem Song, nach jedem Kapitel gibt es eine Lesepause.</p>
+    </div>
+  </div>
+</section>
+
+<!-- Briefing -->
+<section class="screen" id="scr-brief" hidden>
+  <div class="box">
+    <div class="kicker" id="b-kicker">Einsatz</div>
+    <h1 id="b-title" style="font-size:clamp(32px,7vw,56px)">Mission</h1>
+    <div class="prose"><h3>Prolog</h3><p id="b-text"></p></div>
+    <p class="note" id="b-src"></p>
+    <button class="go" id="btn-go">Los geht's</button>
+  </div>
+</section>
+
+<!-- Zwischenkapitel -->
+<section class="screen" id="scr-inter" hidden>
+  <div class="box">
+    <div class="kicker" id="i-kicker">Kapitel 1 beendet</div>
+    <div class="prose" id="i-prose"></div>
+    <div class="stats" id="i-stats"></div>
+    <div class="status" id="i-status"></div>
+    <div class="row"><button class="go" id="btn-next">Weiter</button><button class="ghost" id="btn-iread">Vorlesen</button></div>
+  </div>
+</section>
+
+<!-- Pause -->
+<section class="screen" id="scr-pause" hidden>
+  <div class="box">
+    <h1 style="font-size:48px">Pause</h1>
+    <div class="row"><button class="go" id="btn-resume">Weiterspielen</button><button class="ghost" id="btn-quit">Durchlauf beenden</button></div>
+    <div class="card" id="set-pause"><div class="speaker">Steuerung</div></div>
+    <div class="prose" id="p-story"></div>
+  </div>
+</section>
+
+<!-- Ende -->
+<section class="screen" id="scr-end" hidden>
+  <div class="box">
+    <div class="kicker">Durchlauf beendet · Deine Geschichte</div>
+    <h1 id="e-title" style="font-size:clamp(32px,7vw,58px)">Die Geschichte</h1>
+    <div class="row"><button class="ghost" id="btn-read">Vorlesen</button><button class="ghost" id="btn-savestory">Geschichte speichern</button></div>
+    <div class="prose" id="e-story"></div>
+    <div class="stats" id="e-stats"></div>
+    <div class="card">
+      <div class="speaker">Aus der Geschichte wird ein Film</div>
+      <p><b style="color:var(--text)">Hörfilm:</b> Der Erzähler liest deine Geschichte, Musify spielt den Soundtrack, die Kamera zeigt deinen Durchlauf mit Schnitten auf den Beat.</p>
+      <p><b style="color:var(--text)">Realfilm-Drehbuch:</b> Echo zerlegt die Geschichte in Filmeinstellungen, jede mit einer fertigen Anweisung für Video-KIs. Die kannst du mit kostenlosem Tagesguthaben Stück für Stück erzeugen.</p>
+      <div class="row"><button class="go" id="btn-film">Hörfilm öffnen</button><button class="ghost" id="btn-shots">Realfilm-Drehbuch</button></div>
+      <div class="status" id="e-status"></div>
+    </div>
+    <div class="row"><button class="ghost" id="btn-again">Neuer Durchlauf</button><button class="ghost" id="btn-json">Durchlauf als Daten speichern</button></div>
+  </div>
+</section>
+
+<!-- Realfilm-Drehbuch -->
+<section class="screen" id="scr-shots" hidden>
+  <div class="box">
+    <div class="kicker">Realfilm-Drehbuch</div>
+    <h1 id="s-title" style="font-size:clamp(30px,6vw,50px)">Drehbuch</h1>
+    <p>Jede Einstellung hat eine Beschreibung auf Deutsch und eine Anweisung auf Englisch für Video-KIs. Die Figurenbeschreibung steckt in jeder Anweisung, damit PULSE in jeder Szene gleich aussieht.</p>
+    <div class="status" id="s-status"></div>
+    <div id="s-list" style="display:flex;flex-direction:column;gap:10px"></div>
+    <div class="row"><button class="ghost" id="btn-saveshots" disabled>Drehbuch speichern</button><button class="ghost" id="btn-sback">Zurück zur Geschichte</button></div>
+  </div>
+</section>
+
+<!-- Film -->
+<section class="screen" id="scr-film" hidden>
+  <div class="box">
+    <div class="kicker">Musify Hörfilm</div>
+    <h2 id="f-title">Film</h2>
+    <canvas id="film" width="1280" height="720"></canvas>
+    <div class="film-bar">
+      <button class="go" id="btn-fplay" style="font-size:16px;padding:12px 18px">Abspielen</button>
+      <button class="ghost" id="btn-frec">Aufnehmen und speichern</button>
+      <button class="ghost" id="btn-fstop">Stopp</button>
+      <label class="toggle"><input type="checkbox" id="f-tts" checked> Erzählerstimme</label>
+    </div>
+    <div class="status" id="f-status"></div>
+    <p class="note">Die Aufnahme läuft in Echtzeit und speichert Bild, Musik und Untertitel als Videodatei. Die Erzählerstimme hörst du beim Abspielen, sie kommt aber noch nicht mit in die Datei.</p>
+    <div class="row"><button class="ghost" id="btn-fback">Zurück zur Geschichte</button></div>
+  </div>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+'use strict';
+/* =====================================================================
+   MUSIFY SHOOTER – Prototyp
+   Musik (Web Audio, eigene Engine im Musify-Stil) -> Spiel -> Story-KI -> Film
+   ===================================================================== */
+const $ = s => document.querySelector(s);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, k) => a + (b - a) * k;
+function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function hash(n){n=Math.imul(n^0x9e3779b9,0x85ebca6b);n^=n>>>13;n=Math.imul(n,0xc2b2ae35);n^=n>>>16;return (n>>>0)/4294967296;}
+const cap = name => (window.claude && window.claude.use) ? window.claude.use(name).catch(() => null) : Promise.resolve(null);
+
+/* ---------------- Stile ---------------- */
+const STYLES = {
+  synth:  {name:'80er Synthwave', bpm:108, root:45, kick:'x...x...x...x...', snare:'....x.......x...', hat:'..x...x...x...x.', bass:'eighth', lead:'sawtooth', hot:'#ff3d9a', cold:'#38e6ff', sky:'#13061f', fog:'#2a0d3d'},
+  techno: {name:'Techno',         bpm:128, root:43, kick:'x...x...x...x...', snare:'....x.......x...', hat:'..x...x...x...x.', bass:'acid',   lead:'square',   hot:'#ffb020', cold:'#4d7cff', sky:'#05060c', fog:'#141a2e'},
+  phonk:  {name:'Drift-Phonk',    bpm:140, root:41, kick:'x.....x...x.....', snare:'........x.......', hat:'x.x.x.x.x.x.x.x.', bass:'808',    lead:'triangle', hot:'#ff4b2b', cold:'#b06bff', sky:'#0d0508', fog:'#2a0a12'},
+  dnb:    {name:'Drum & Bass',    bpm:172, root:44, kick:'x.........x.....', snare:'....x.......x...', hat:'x.x.x.x.x.x.x.x.', bass:'reese',  lead:'sawtooth', hot:'#2bffd5', cold:'#ff2bd0', sky:'#030a10', fog:'#062030'}
+};
+STYLES.synth.stab = null;               STYLES.synth.leadKind = 'saw';
+STYLES.techno.stab = '...x..x....x..x.';  STYLES.techno.leadKind = 'pluck';
+STYLES.phonk.stab = null;               STYLES.phonk.leadKind = 'fm';
+STYLES.dnb.stab = 'x.....x...x.....';   STYLES.dnb.leadKind = 'sine';
+const STYLE_CHOICES = [
+  {key:'setlist', name:'Setlist', sub:'Synthwave → Techno → DnB'},
+  {key:'synth', name:'80er Synthwave', sub:'108 BPM'},
+  {key:'techno', name:'Techno', sub:'128 BPM'},
+  {key:'phonk', name:'Drift-Phonk', sub:'140 BPM'},
+  {key:'dnb', name:'Drum & Bass', sub:'172 BPM'}
+];
+const SECT_DE = {intro:'Intro', strophe:'Strophe', aufbau:'Aufbau', drop:'Drop', break:'Break', outro:'Outro'};
+const FORM = window.__MS_FORM || [['intro',4],['strophe',8],['aufbau',4],['drop',8],['break',4],['aufbau',4],['drop',8],['outro',4]];
+const CHAPTERS = window.__MS_CHAPTERS || 3;
+const MASK = {
+  intro:  {kick:0, snare:0, hat:.5, bass:0, pad:.7, lead:0},
+  strophe:{kick:1, snare:.7, hat:.8, bass:1, pad:.6, lead:.35},
+  aufbau: {kick:1, snare:'roll', hat:1, bass:.6, pad:.8, lead:0, riser:1},
+  drop:   {kick:1, snare:1, hat:1, bass:1, pad:.9, lead:1},
+  break:  {kick:0, snare:0, hat:0, bass:0, pad:1, lead:.5},
+  outro:  {kick:.8, snare:0, hat:.5, bass:.5, pad:.8, lead:0}
+};
+const BASE_ENERGY = {intro:.25, strophe:.5, aufbau:.6, drop:1, break:.12, outro:.3};
+const SCALE = [0,2,3,5,7,8,10];
+const PROGS = [[0,5,2,6],[0,6,5,6],[0,3,5,4],[5,3,0,4],[0,5,3,4],[3,4,0,0]];
+const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+const degMidi = (root, d) => root + SCALE[((d % 7) + 7) % 7] + 12 * Math.floor(d / 7);
+
+function buildPlan(styleKey, seed){
+  const rng = mulberry(seed);
+  const chapters = [], segs = [];
+  let t = 0;
+  for (let c = 0; c < CHAPTERS; c++){
+    const style = styleKey === 'setlist' ? ['synth','techno','dnb'][c % 3] : styleKey;
+    const st = STYLES[style];
+    const root = st.root + [0,3,-2,5,-4][Math.floor(rng()*5)];
+    const prog = PROGS[Math.floor(rng()*PROGS.length)];
+    const motif = new Array(16).fill(null);
+    let d = 7 + Math.floor(rng()*3);
+    for (let i = 0; i < 8; i++){
+      if (i % 4 === 0 || rng() > .4){ d = clamp(d + Math.round((rng()-.5)*4), 4, 13); motif[i] = d; }
+    }
+    for (let i = 8; i < 16; i++) motif[i] = motif[i-8];
+    motif[14] = clamp((motif[6] ?? d) + 2, 4, 14);
+    const bpm = st.bpm, stepDur = 60 / bpm / 4, barDur = stepDur * 16;
+    let progB = PROGS[Math.floor(rng()*PROGS.length)];
+    if (progB === prog) progB = PROGS[(PROGS.indexOf(prog) + 2) % PROGS.length];
+    const mkMotif = (density, rhythm) => {
+      const m = new Array(32).fill(null); let dd = 7 + Math.floor(rng()*3);
+      for (let i = 0; i < 16; i++){
+        const hit = rhythm ? rhythm[i] === 'x' : (i % 4 === 0 ? rng() < .8 : rng() < density);
+        if (hit){ dd = clamp(dd + Math.round((rng()-.5)*4), 3, 13); m[i] = dd; }
+      }
+      for (let i = 0; i < 16; i++) m[16 + i] = m[i];
+      // zweiter Takt: Antwort mit anderem Ende
+      for (let i = 10; i < 16; i++) if (m[16 + i] != null) m[16 + i] = clamp(m[16 + i] + (rng() < .5 ? -2 : 2), 2, 14);
+      return m;
+    };
+    const RHY = ['x..x..x.x.x.....', 'x.x..x..x..x.x..', '..x..x.x..x.x...', 'x..x...x.x..x...', 'x...x.x...x.xx..'];
+    const motifA = mkMotif(.3, null);
+    const motifB = mkMotif(0, RHY[Math.floor(rng()*RHY.length)]);
+    const ARPS = [[0,2,4,7],[0,4,2,4],[0,2,4,2],[4,2,0,2],[0,null,4,2,7,null,4,2],[0,4,7,4,2,4,7,9]];
+    const arp = ARPS[Math.floor(rng()*ARPS.length)];
+    chapters.push({style, root, prog, progA: prog, progB, motif, motifA, motifB, arp, bpm, startT:t});
+    FORM.forEach(([name, bars], i) => {
+      segs.push({ch:c, name, bars, i, stepDur, barDur, startT:t, endT:t + bars*barDur, idx:segs.length});
+      t += bars * barDur;
+    });
+    chapters[c].endT = t;
+  }
+  return {styleKey, seed, chapters, segs, total:t};
+}
+function segAt(plan, t){
+  const s = plan.segs;
+  if (t < 0) return s[0];
+  for (let i = 0; i < s.length; i++) if (t < s[i].endT) return s[i];
+  return s[s.length-1];
+}
+function musicAt(plan, t){
+  const seg = segAt(plan, t);
+  const inSeg = Math.max(0, t - seg.startT);
+  const bar = Math.min(seg.bars - 1, Math.floor(inSeg / seg.barDur));
+  let energy = BASE_ENERGY[seg.name];
+  if (seg.name === 'aufbau') energy = .55 + .45 * (inSeg / (seg.bars*seg.barDur));
+  if (seg.name === 'outro') energy = .35 - .25 * (inSeg / (seg.bars*seg.barDur));
+  energy = clamp(energy + seg.ch * .06, 0, 1.15);
+  return {seg, inSeg, bar, energy, ch:seg.ch, name:seg.name};
+}
+function kickPulse(plan, t){
+  const seg = segAt(plan, t), st = STYLES[plan.chapters[seg.ch].style], m = MASK[seg.name];
+  if (!m.kick || t < 0) return 0;
+  const inSeg = t - seg.startT, step = Math.floor(inSeg / seg.stepDur);
+  for (let k = 0; k < 16; k++){
+    const s = step - k; if (s < 0) break;
+    if (st.kick[s % 16] === 'x') return Math.exp(-(inSeg - s*seg.stepDur) * 7) * m.kick;
+  }
+  return 0;
+}
+/* Abstand zur nächsten Achtelnote (s) und Phase bis zur nächsten */
+function beatInfo(plan, t){
+  const seg = segAt(plan, t), eighth = seg.stepDur * 2;
+  const ph = Math.max(0, t - seg.startT) / eighth;
+  const frac = ph - Math.floor(ph);
+  return {err: Math.min(frac, 1 - frac) * eighth, toNext: 1 - frac, eighth};
+}
+
+/* ---------------- Musik-Engine ---------------- */
+class Music {
+  constructor(ctx){
+    this.ctx = ctx;
+    this.bus = ctx.createGain();
+    const comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -14; comp.ratio.value = 4;
+    this.master = ctx.createGain(); this.master.gain.value = .85;
+    this.bus.connect(comp); comp.connect(this.master); this.master.connect(ctx.destination);
+    this.dIn = ctx.createGain(); this.dIn.gain.value = .3;
+    this.dly = ctx.createDelay(1.5); const fb = ctx.createGain(); fb.gain.value = .32;
+    const dlp = ctx.createBiquadFilter(); dlp.type = 'lowpass'; dlp.frequency.value = 2500;
+    this.dIn.connect(this.dly); this.dly.connect(dlp); dlp.connect(fb); fb.connect(this.dly); dlp.connect(this.bus);
+    const len = ctx.sampleRate * 1.5, buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random()*2 - 1;
+    this.noise = buf; this.timer = null; this.running = false; this.t0 = 0;
+  }
+  time(){ return this.ctx.currentTime - this.t0; }
+  start(plan){
+    this.stop();
+    this.plan = plan; this.si = 0; this.step = 0; this.nextT = 0;
+    this.t0 = this.ctx.currentTime + .15; this.running = true;
+    this.master.gain.cancelScheduledValues(this.ctx.currentTime);
+    this.master.gain.setValueAtTime(.85, this.ctx.currentTime);
+    this.timer = setInterval(() => this.tick(), 25);
+    this.tick();
+  }
+  stop(){
+    if (this.timer) clearInterval(this.timer);
+    this.timer = null; this.running = false;
+  }
+  fadeOut(sec){
+    const n = this.ctx.currentTime;
+    this.master.gain.cancelScheduledValues(n);
+    this.master.gain.setValueAtTime(this.master.gain.value, n);
+    this.master.gain.linearRampToValueAtTime(0, n + sec);
+    setTimeout(() => this.stop(), sec*1000);
+  }
+  tick(){
+    if (!this.running) return;
+    const now = this.time();
+    while (this.running && this.nextT < now + .15){
+      const seg = this.plan.segs[this.si];
+      this.playStep(seg, this.step, this.t0 + this.nextT);
+      this.step++;
+      if (this.step >= seg.bars * 16){
+        this.si++; this.step = 0;
+        if (this.si >= this.plan.segs.length){ this.running = false; this.finale(this.t0 + this.plan.total); break; }
+      }
+      const s2 = this.plan.segs[this.si];
+      this.nextT = s2.startT + this.step * s2.stepDur;
+    }
+  }
+  playStep(seg, step, t){
+    const ch = this.plan.chapters[seg.ch], st = STYLES[ch.style], m = MASK[seg.name], name = seg.name;
+    const s16 = step % 16, bar = Math.floor(step / 16), sd = seg.stepDur;
+    const second = seg.i > 4;                         // zweite Songhälfte (nach dem Break)
+    const hot = name === 'aufbau' || name === 'drop';
+    const prog = hot ? ch.progB : ch.progA;
+    const chordDeg = prog[bar % prog.length];
+    const chord = k => [0,2,4].map(x => degMidi(ch.root + 12 * k, chordDeg + x));
+    const h = hash(seg.idx * 997 + step), h2 = hash(seg.idx * 131 + bar);
+    const lastBar = bar === seg.bars - 1, phraseEnd = bar % 4 === 3;
+    const fill = m.kick && m.snare !== 'roll' && name !== 'outro' && (lastBar || (phraseEnd && h2 > .5)) && s16 >= 12;
+    // --- Drums ---
+    let kickOn = m.kick && st.kick[s16] === 'x';
+    if (name === 'intro' && lastBar && s16 % 4 === 0) kickOn = true;
+    if (name === 'drop' && second && s16 === 14 && h2 > .55) kickOn = true;
+    if (fill && s16 > 12) kickOn = false;
+    if (kickOn) this.kick(t, m.kick || .8);
+    if (m.snare === 'roll'){
+      const lastB = bar >= seg.bars - 1, prevB = bar >= seg.bars - 2;
+      const pr = (bar * 16 + s16) / (seg.bars * 16);
+      if (lastB || (prevB && s16 % 2 === 0) || st.snare[s16] === 'x') this.snare(t, .35 + .55 * pr);
+    } else if (fill){
+      this.tom(t, s16 - 12, .8);
+      if (s16 === 15) this.snare(t, .6);
+    } else if (m.snare && st.snare[s16] === 'x') this.snare(t, m.snare);
+    if (m.hat){
+      if (st.hat[s16] === 'x') this.hat(t, m.hat * (.55 + .45 * h), st.hat === 'x.x.x.x.x.x.x.x.' ? .04 : .09);
+      if (name === 'drop' && s16 % 2 === 1 && st.hat[s16] !== 'x' && h > .25) this.hat(t, .2, .03);
+      if (name === 'drop' && second && s16 % 4 === 2) this.hat(t, .3, .22);
+      if (name === 'strophe' && bar >= 4 && s16 % 4 === 3 && h > .5) this.hat(t, .22, .03);
+    }
+    // --- Bass ---
+    if (m.bass && !(fill && s16 >= 14)){
+      const bm = degMidi(ch.root - 12, chordDeg);
+      const varOff = second && name === 'drop' ? [0, 12, 7, 12][(s16 >> 1) % 4] : (s16 % 4 === 2 ? 12 : 0);
+      if (st.bass === 'eighth' && s16 % 2 === 0) this.bass(t, bm + varOff, sd * 1.6, m.bass, 'sawtooth', 700);
+      if (st.bass === 'acid' && s16 % 4 !== 0) this.bass(t, bm + (h > .75 ? 12 : 0) + (second && h > .9 ? 7 : 0), sd * .9, m.bass * .9, 'sawtooth', 300 + 2600 * h);
+      if (st.bass === '808' && st.kick[s16] === 'x') this.bass808(t, bm - 12 + (second && s16 === 10 ? 3 : 0), sd * 7, m.bass);
+      if (st.bass === 'reese' && (s16 === 0 || s16 === 10 || (second && s16 === 7))) this.bass(t, bm, sd * 5.5, m.bass, 'sawtooth', 450, true);
+    }
+    // --- Flächen nur in ruhigen Teilen, weich ---
+    if (m.pad && s16 === 0 && (name === 'intro' || name === 'break' || name === 'outro' || (name === 'strophe' && bar % 2 === 0))){
+      this.pad(t, chord(1), seg.barDur * (name === 'strophe' ? 2 : 1.02), m.pad, name === 'intro' ? (bar + 1) / seg.bars : 1);
+    }
+    // --- Akkord-Stabs im Aufbau und Drop ---
+    if (hot && st.stab && st.stab[s16] === 'x' && !(name === 'aufbau' && bar < 1)) this.stab(t, chord(1), name === 'drop' ? 1 : .6);
+    // --- Arpeggio ---
+    if ((name === 'strophe' && bar >= 2) || (second && hot) || (name === 'intro' && bar >= seg.bars - 2)){
+      const tone = ch.arp[s16 % ch.arp.length];
+      if (tone != null && !(fill && s16 >= 14)) this.pluck(t, degMidi(ch.root + 24, chordDeg + tone), name === 'drop' ? .55 : .4);
+    }
+    // --- Melodie: Strophe ruhig, Drop mit Hook ---
+    if (name === 'drop' || (name === 'strophe' && bar >= 4)){
+      const mot = name === 'drop' ? ch.motifB : ch.motifA;
+      const n = mot[(bar % 2) * 16 + s16];
+      if (n != null){
+        const up = name === 'drop' && second && bar % 4 >= 2 ? 7 : 0;
+        this.lead(t, degMidi(ch.root + 12, n + up), sd * (name === 'drop' ? 1.5 : 2.5), name === 'drop' ? 1 : .55, st.leadKind);
+      }
+    }
+    // --- Break: E-Piano spielt die Strophenmelodie ---
+    if (name === 'break' && s16 % 2 === 0){ const n = ch.motifA[(bar % 2) * 16 + s16]; if (n != null) this.keys(t, degMidi(ch.root + 12, n), .9); }
+    if (st.bass === '808' && name === 'drop' && (s16 === 3 || s16 === 11)) this.bell(t, degMidi(ch.root + 24, chordDeg + 4));
+    if (m.riser && step === 0) this.riser(t, seg.bars * seg.barDur);
+    if (name === 'drop' && step === 0) this.boom(t);
+  }
+  env(g, t, peak, a, dur){
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(Math.max(.0002, peak), t + a);
+    g.gain.exponentialRampToValueAtTime(.0001, t + a + dur);
+  }
+  kick(t, v){
+    const c = this.ctx, o = c.createOscillator(), g = c.createGain();
+    o.frequency.setValueAtTime(165, t); o.frequency.exponentialRampToValueAtTime(44, t + .12);
+    this.env(g, t, .95*v, .003, .36); o.connect(g); g.connect(this.bus); o.start(t); o.stop(t + .42);
+  }
+  noiseHit(t, type, freq, q, v, dur, dest){
+    const c = this.ctx, n = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+    n.buffer = this.noise; f.type = type; f.frequency.value = freq; f.Q.value = q;
+    this.env(g, t, v, .002, dur); n.connect(f); f.connect(g); g.connect(dest || this.bus);
+    n.start(t, Math.random()); n.stop(t + dur + .05);
+  }
+  snare(t, v){
+    this.noiseHit(t, 'bandpass', 1900, .8, .5*v, .17);
+    const c = this.ctx, o = c.createOscillator(), g = c.createGain();
+    o.type = 'triangle'; o.frequency.setValueAtTime(210, t); o.frequency.exponentialRampToValueAtTime(140, t+.08);
+    this.env(g, t, .25*v, .002, .09); o.connect(g); g.connect(this.bus); o.start(t); o.stop(t+.12);
+  }
+  hat(t, v, dur){ this.noiseHit(t, 'highpass', 7500, .5, .17*v, dur); }
+  bass(t, midi, dur, v, type, cut, reese){
+    const c = this.ctx, f = c.createBiquadFilter(), g = c.createGain();
+    f.type = 'lowpass'; f.Q.value = reese ? 2 : 6;
+    f.frequency.setValueAtTime(cut*2.2, t); f.frequency.exponentialRampToValueAtTime(Math.max(120, cut*.5), t + dur);
+    this.env(g, t, .32*v, .006, dur); f.connect(g); g.connect(this.bus);
+    const det = reese ? [-7, 7] : [0];
+    det.forEach(dc => { const o = c.createOscillator(); o.type = type; o.frequency.value = mtof(midi); o.detune.value = dc; o.connect(f); o.start(t); o.stop(t + dur + .05); });
+  }
+  bass808(t, midi, dur, v){
+    const c = this.ctx, o = c.createOscillator(), g = c.createGain(), ws = c.createWaveShaper();
+    const curve = new Float32Array(256); for (let i = 0; i < 256; i++){ const x = i/128 - 1; curve[i] = Math.tanh(x*2.5); }
+    ws.curve = curve;
+    o.frequency.setValueAtTime(mtof(midi + 12), t); o.frequency.exponentialRampToValueAtTime(mtof(midi), t + .06);
+    this.env(g, t, .5*v, .004, dur); o.connect(ws); ws.connect(g); g.connect(this.bus); o.start(t); o.stop(t + dur + .05);
+  }
+  pad(t, notes, dur, v, open){
+    const c = this.ctx, f = c.createBiquadFilter(), g = c.createGain();
+    f.type = 'lowpass'; f.Q.value = .5; f.frequency.setValueAtTime(450 + 1100 * (open == null ? 1 : open), t);
+    g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.032 * v, t + dur * .35); g.gain.linearRampToValueAtTime(.0001, t + dur);
+    f.connect(g); g.connect(this.bus); g.connect(this.dIn);
+    notes.forEach((n, i) => [-4, 4].forEach(dc => { const o = c.createOscillator(); o.type = 'triangle'; o.frequency.value = mtof(n); o.detune.value = dc; o.connect(f); o.start(t); o.stop(t + dur + .05); }));
+    const sub = c.createOscillator(); sub.type = 'sine'; sub.frequency.value = mtof(notes[0] - 12); sub.connect(f); sub.start(t); sub.stop(t + dur + .05);
+  }
+  stab(t, notes, v){
+    const c = this.ctx, f = c.createBiquadFilter(), g = c.createGain();
+    f.type = 'lowpass'; f.Q.value = 3; f.frequency.setValueAtTime(3200, t); f.frequency.exponentialRampToValueAtTime(380, t + .16);
+    this.env(g, t, .05 * v, .003, .2); f.connect(g); g.connect(this.bus); g.connect(this.dIn);
+    notes.forEach(n => { const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = mtof(n); o.connect(f); o.start(t); o.stop(t + .26); });
+  }
+  pluck(t, midi, v){
+    const c = this.ctx, o = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain();
+    o.type = 'sawtooth'; o.frequency.value = mtof(midi);
+    f.type = 'lowpass'; f.frequency.setValueAtTime(5000, t); f.frequency.exponentialRampToValueAtTime(500, t + .12);
+    this.env(g, t, .045 * v, .002, .16); o.connect(f); f.connect(g); g.connect(this.bus); g.connect(this.dIn);
+    o.start(t); o.stop(t + .2);
+  }
+  lead(t, midi, dur, v, kind){
+    const c = this.ctx, g = c.createGain(), fr = mtof(midi);
+    g.connect(this.bus); g.connect(this.dIn);
+    if (kind === 'fm'){
+      // Glocke: Frequenzmodulation, schnell abklingend
+      const car = c.createOscillator(), mod = c.createOscillator(), mg = c.createGain();
+      car.frequency.value = fr; mod.frequency.value = fr * 3.5;
+      mg.gain.setValueAtTime(fr * 2.5, t); mg.gain.exponentialRampToValueAtTime(1, t + .4);
+      mod.connect(mg); mg.connect(car.frequency); car.connect(g);
+      this.env(g, t, .12 * v, .002, Math.max(.35, dur * 1.5)); car.start(t); mod.start(t); car.stop(t + dur * 1.5 + .4); mod.stop(t + dur * 1.5 + .4);
+      return;
+    }
+    if (kind === 'sine'){
+      const o = c.createOscillator(), lfo = c.createOscillator(), lg = c.createGain();
+      o.type = 'sine'; o.frequency.value = fr; lfo.frequency.value = 5.5; lg.gain.value = fr * .012;
+      lfo.connect(lg); lg.connect(o.frequency); o.connect(g);
+      g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.13 * v, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + dur + .15);
+      o.start(t); lfo.start(t); o.stop(t + dur + .2); lfo.stop(t + dur + .2);
+      return;
+    }
+    const o = c.createOscillator(), f = c.createBiquadFilter();
+    if (kind === 'pluck'){
+      o.type = 'triangle'; o.frequency.value = fr * 2;
+      const o2 = c.createOscillator(); o2.type = 'sine'; o2.frequency.value = fr; o2.connect(g); o2.start(t); o2.stop(t + dur + .3);
+      o.connect(g); this.env(g, t, .11 * v, .002, dur + .2); o.start(t); o.stop(t + dur + .3);
+      return;
+    }
+    // Synthwave: Sägezahn, Filter schließt schnell -> perlig statt gehalten
+    o.type = 'sawtooth'; o.frequency.value = fr;
+    f.type = 'lowpass'; f.Q.value = 2; f.frequency.setValueAtTime(4500, t); f.frequency.exponentialRampToValueAtTime(700, t + dur * .7);
+    this.env(g, t, .09 * v, .004, dur); o.connect(f); f.connect(g); o.start(t); o.stop(t + dur + .05);
+  }
+  keys(t, midi, v){
+    const c = this.ctx, g = c.createGain(); g.connect(this.bus); g.connect(this.dIn);
+    this.env(g, t, .09 * v, .003, 1.1);
+    [[1, 'sine', 1], [2, 'triangle', .3], [3, 'sine', .12]].forEach(([r, type, a]) => { const o = c.createOscillator(), og = c.createGain(); o.type = type; o.frequency.value = mtof(midi) * r; og.gain.value = a; o.connect(og); og.connect(g); o.start(t); o.stop(t + 1.2); });
+  }
+  tom(t, k, v){
+    const c = this.ctx, o = c.createOscillator(), g = c.createGain(), f0 = [110, 130, 155, 185][k] || 140;
+    o.type = 'sine'; o.frequency.setValueAtTime(f0 * 1.6, t); o.frequency.exponentialRampToValueAtTime(f0, t + .12);
+    this.env(g, t, .45 * v, .002, .22); o.connect(g); g.connect(this.bus); o.start(t); o.stop(t + .3);
+  }
+  bell(t, midi){
+    const c = this.ctx, g = c.createGain(); this.env(g, t, .06, .002, .25); g.connect(this.bus);
+    [1, 1.48].forEach(r => { const o = c.createOscillator(); o.type = 'square'; o.frequency.value = mtof(midi) * r; o.connect(g); o.start(t); o.stop(t + .3); });
+  }
+  riser(t, dur){
+    const c = this.ctx, n = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+    n.buffer = this.noise; n.loop = true; f.type = 'bandpass'; f.Q.value = 3;
+    f.frequency.setValueAtTime(300, t); f.frequency.exponentialRampToValueAtTime(7000, t + dur);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.2, t + dur); g.gain.linearRampToValueAtTime(0, t + dur + .02);
+    n.connect(f); f.connect(g); g.connect(this.bus); n.start(t); n.stop(t + dur + .05);
+  }
+  boom(t){
+    const c = this.ctx, o = c.createOscillator(), g = c.createGain();
+    o.frequency.setValueAtTime(90, t); o.frequency.exponentialRampToValueAtTime(28, t + 1.1);
+    this.env(g, t, .8, .005, 1.2); o.connect(g); g.connect(this.bus); o.start(t); o.stop(t + 1.3);
+    this.noiseHit(t, 'highpass', 3500, .3, .16, 1.3);
+  }
+  finale(t){
+    const ch = this.plan.chapters[this.plan.chapters.length - 1];
+    this.pad(t, [0,2,4,7].map(k => degMidi(ch.root + 12, k)), 6, 1.2, .6);
+    this.boom(t);
+  }
+}
+
+/* ---------------- Look je Stil (Abendstimmung, Nacht, Smog …) ---------------- */
+const LOOK = {
+  synth:  {top:'#1d1236', hor:'#ff8a5c', sun:'#ffb070', sunI:2.4, hemiS:'#a592e0', hemiG:'#3a2a2a', hemiI:.8,  fog:'#7a4660', fogD:.010, exp:1.0,  win:.45, dir:[-.6,.16,-.78], mood:'nostalgisch, neonfarben, sehnsüchtig'},
+  techno: {top:'#03060d', hor:'#22385a', sun:'#a9c2ff', sunI:1.1, hemiS:'#6a7fb0', hemiG:'#12141a', hemiI:.65, fog:'#1d2b45', fogD:.013, exp:1.2,  win:1,   dir:[.5,.5,-.6],    mood:'kalt, maschinell, hypnotisch'},
+  phonk:  {top:'#170708', hor:'#b0482c', sun:'#ff9a60', sunI:2.0, hemiS:'#b07a66', hemiG:'#2a1512', hemiI:.7,  fog:'#6a3024', fogD:.012, exp:1.0,  win:.7,  dir:[.7,.14,.6],    mood:'dreckig, aggressiv, nächtliche Straßen'},
+  dnb:    {top:'#02101a', hor:'#1d6e78', sun:'#c8f6ff', sunI:1.3, hemiS:'#79b6c0', hemiG:'#0e1a1e', hemiI:.7,  fog:'#1d5058', fogD:.012, exp:1.1,  win:.9,  dir:[-.4,.4,.7],    mood:'gehetzt, schnell, elektrisch'}
+};
+const lin = hex => new THREE.Color(hex).convertSRGBToLinear();
+
+/* ---------------- Renderer & Szene ---------------- */
+const glCanvas = $('#gl');
+const renderer = new THREE.WebGLRenderer({canvas: glCanvas, antialias: true, powerPreference: 'high-performance'});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
+renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const MAX_ANISO = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(72, 1, .05, 600);
+camera.rotation.order = 'YXZ';
+scene.add(camera);
+const hemi = new THREE.HemisphereLight(0xffffff, 0x222222, .7); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xffffff, 2);
+sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
+Object.assign(sun.shadow.camera, {left:-34, right:34, top:34, bottom:-34, near:1, far:160});
+sun.shadow.bias = -.0006; sun.shadow.normalBias = .03;
+scene.add(sun); scene.add(sun.target);
+scene.fog = new THREE.FogExp2(0x000000, .012);
+const skyMat = new THREE.ShaderMaterial({
+  side: THREE.BackSide, depthWrite: false, fog: false,
+  uniforms: {top:{value:new THREE.Color()}, hor:{value:new THREE.Color()}, sunC:{value:new THREE.Color()}, sunD:{value:new THREE.Vector3(0,.3,-1)}, k:{value:1}},
+  vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); vec4 p = projectionMatrix * modelViewMatrix * vec4(position,1.0); gl_Position = p.xyww; }',
+  fragmentShader: 'uniform vec3 top; uniform vec3 hor; uniform vec3 sunC; uniform vec3 sunD; uniform float k; varying vec3 vP; void main(){ float h = clamp(vP.y,0.0,1.0); vec3 c = mix(hor, top, pow(h, 0.5)); if (vP.y < 0.0) c = hor * 0.55; float s = max(dot(normalize(vP), normalize(sunD)), 0.0); c += sunC * (pow(s, 400.0) * 1.6 + pow(s, 10.0) * 0.3); gl_FragColor = vec4(c * k, 1.0); }'
+});
+const sky = new THREE.Mesh(new THREE.SphereGeometry(400, 32, 16), skyMat); sky.frustumCulled = false; sky.renderOrder = -1; scene.add(sky);
+const ARENA = 30;
+const world = new THREE.Group(); scene.add(world);
+let blocks = [], neon = [], lampHeads = [];
+const palette = {hot: new THREE.Color(), cold: new THREE.Color()};
+let look = LOOK.synth;
+
+/* ---------------- Prozedurale Texturen ---------------- */
+function canvasTex(size, draw, opts = {}){
+  const c = document.createElement('canvas'); c.width = c.height = size;
+  draw(c.getContext('2d'), size);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = MAX_ANISO;
+  if (!opts.data) t.encoding = THREE.sRGBEncoding;
+  return t;
+}
+function speckle(g, s, n, lo, hi, size){
+  for (let i = 0; i < n; i++){ const v = lo + Math.random()*(hi - lo); g.fillStyle = `rgb(${v},${v},${v})`; g.globalAlpha = .35 + Math.random()*.5; const w = Math.random()*size + 1; g.fillRect(Math.random()*s, Math.random()*s, w, w); }
+  g.globalAlpha = 1;
+}
+const TEX = {};
+function makeTextures(){
+  TEX.asphalt = canvasTex(512, (g, s) => {
+    g.fillStyle = '#323234'; g.fillRect(0, 0, s, s);
+    for (let i = 0; i < 18; i++){ const x = Math.random()*s, y = Math.random()*s, r = 30 + Math.random()*90; const gr = g.createRadialGradient(x, y, 0, x, y, r); const v = Math.random() < .5 ? 'rgba(15,15,18,.35)' : 'rgba(90,90,92,.18)'; gr.addColorStop(0, v); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, s, s); }
+    speckle(g, s, 9000, 20, 110, 2);
+    g.strokeStyle = 'rgba(10,10,12,.7)'; g.lineWidth = 1.2;
+    for (let i = 0; i < 5; i++){ g.beginPath(); let x = Math.random()*s, y = Math.random()*s; g.moveTo(x, y); for (let k = 0; k < 14; k++){ x += (Math.random()-.5)*40; y += (Math.random()-.5)*40; g.lineTo(x, y); } g.stroke(); }
+  });
+  TEX.concrete = canvasTex(256, (g, s) => {
+    g.fillStyle = '#8b8a85'; g.fillRect(0, 0, s, s); speckle(g, s, 5000, 90, 170, 2);
+    for (let i = 0; i < 26; i++){ const x = Math.random()*s; g.fillStyle = 'rgba(40,38,35,.12)'; g.fillRect(x, 0, 2 + Math.random()*6, s * (.3 + Math.random()*.7)); }
+    g.strokeStyle = 'rgba(50,50,50,.5)'; g.lineWidth = 2; g.strokeRect(1, 1, s-2, s-2);
+  });
+  const contCols = ['#8a2f22','#24507a','#4d6b4a','#b07a22','#5a5e66'];
+  TEX.containers = contCols.map(col => canvasTex(256, (g, s) => {
+    g.fillStyle = col; g.fillRect(0, 0, s, s);
+    for (let x = 0; x < s; x += 12){ g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(x, 0, 3, s); g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(x + 4, 0, 2, s); }
+    for (let i = 0; i < 300; i++){ g.fillStyle = `rgba(${90 + Math.random()*60},${40 + Math.random()*20},20,${Math.random()*.5})`; const w = Math.random()*10; g.fillRect(Math.random()*s, Math.random()*s, w, w*.6); }
+    g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(0, 0, s, 8); g.fillRect(0, s - 8, s, 8);
+  }));
+  TEX.crate = canvasTex(128, (g, s) => {
+    g.fillStyle = '#7a5a36'; g.fillRect(0, 0, s, s);
+    for (let y = 0; y < s; y += 16){ g.fillStyle = `rgba(0,0,0,${.12 + Math.random()*.12})`; g.fillRect(0, y, s, 2); }
+    g.strokeStyle = '#4a3420'; g.lineWidth = 8; g.strokeRect(4, 4, s-8, s-8); g.beginPath(); g.moveTo(4, 4); g.lineTo(s-4, s-4); g.stroke();
+  });
+  // Fassaden: Farbe + leuchtende Fenster
+  TEX.facades = [];
+  for (let v = 0; v < 4; v++){
+    const lit = [];
+    for (let i = 0; i < 64; i++) lit.push(Math.random() < .28);
+    const base = ['#3a3a40','#4a4136','#2e3440','#44403c'][v];
+    const col = canvasTex(256, (g, s) => {
+      g.fillStyle = base; g.fillRect(0, 0, s, s); speckle(g, s, 1500, 40, 110, 2);
+      for (let i = 0; i < 64; i++){ const x = (i % 8) * 32 + 5, y = Math.floor(i / 8) * 32 + 6; g.fillStyle = lit[i] ? '#f3c983' : (Math.random() < .5 ? '#14171c' : '#1d232b'); g.fillRect(x, y, 22, 18); g.fillStyle = 'rgba(255,255,255,.05)'; g.fillRect(x, y, 22, 3); }
+    });
+    const emi = canvasTex(256, (g, s) => {
+      g.fillStyle = '#000'; g.fillRect(0, 0, s, s);
+      for (let i = 0; i < 64; i++) if (lit[i]){ const x = (i % 8) * 32 + 5, y = Math.floor(i / 8) * 32 + 6; g.fillStyle = Math.random() < .2 ? '#9fd0ff' : '#ffcf8a'; g.fillRect(x, y, 22, 18); }
+    });
+    TEX.facades.push({col, emi});
+  }
+  TEX.flash = canvasTex(64, (g, s) => {
+    const gr = g.createRadialGradient(s/2, s/2, 0, s/2, s/2, s/2); gr.addColorStop(0, 'rgba(255,250,220,1)'); gr.addColorStop(.25, 'rgba(255,190,90,.9)'); gr.addColorStop(1, 'rgba(255,120,30,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, s, s);
+  });
+}
+makeTextures();
+function neonTex(word){
+  return canvasTex(512, (g, s) => {
+    g.clearRect(0, 0, s, s);
+    g.font = '700 120px "Chakra Petch", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.shadowColor = '#fff'; g.shadowBlur = 24; g.strokeStyle = '#fff'; g.lineWidth = 7; g.strokeText(word, s/2, s/2);
+    g.shadowBlur = 8; g.fillStyle = 'rgba(255,255,255,.25)'; g.fillText(word, s/2, s/2);
+  });
+}
+
+/* ---------------- Materialien ---------------- */
+const MAT = {
+  ground: new THREE.MeshStandardMaterial({map: TEX.asphalt, roughness: .93, metalness: 0}),
+  line: new THREE.MeshStandardMaterial({color: 0xd8d8d0, roughness: .8}),
+  lineY: new THREE.MeshStandardMaterial({color: 0xd9a62a, roughness: .8}),
+  concrete: new THREE.MeshStandardMaterial({map: TEX.concrete, roughness: .9}),
+  containers: TEX.containers.map(t => new THREE.MeshStandardMaterial({map: t, roughness: .55, metalness: .45})),
+  crate: new THREE.MeshStandardMaterial({map: TEX.crate, roughness: .85}),
+  pole: new THREE.MeshStandardMaterial({color: 0x2a2c30, metalness: .7, roughness: .4}),
+  lamp: new THREE.MeshBasicMaterial({color: 0xffd9a0}),
+  metal: new THREE.MeshStandardMaterial({color: 0x454a53, metalness: .85, roughness: .32}),
+  dark: new THREE.MeshStandardMaterial({color: 0x17191d, metalness: .6, roughness: .5}),
+  warn: new THREE.MeshStandardMaterial({color: 0xc89020, metalness: .3, roughness: .55}),
+  eye: new THREE.MeshBasicMaterial({color: 0xff2a20, toneMapped: false}),
+  rotor: new THREE.MeshBasicMaterial({color: 0x111214, transparent: true, opacity: .4, depthWrite: false}),
+  suit: new THREE.MeshStandardMaterial({color: 0x2b2f35, roughness: .8}),
+  armor: new THREE.MeshStandardMaterial({color: 0x50565e, metalness: .45, roughness: .45}),
+  visor: new THREE.MeshBasicMaterial({color: 0x38e6ff, toneMapped: false}),
+  bolt: new THREE.MeshBasicMaterial({color: 0xff3020, toneMapped: false}),
+  fire: new THREE.MeshBasicMaterial({color: 0xffa040, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false}),
+  smoke: new THREE.MeshStandardMaterial({color: 0x2a2a2c, transparent: true, roughness: 1, depthWrite: false}),
+  ring: new THREE.MeshBasicMaterial({color: 0x38e6ff, transparent: true, side: THREE.DoubleSide, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending}),
+  flash: new THREE.MeshBasicMaterial({map: TEX.flash, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide})
+};
+
+/* ---------------- Welt bauen ---------------- */
+function addMesh(geo, mat, x, y, z, shadow){
+  const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z);
+  if (shadow){ m.castShadow = true; m.receiveShadow = true; }
+  world.add(m); return m;
+}
+function addBlock(x, z, w, d, h, mat, rotY){
+  const m = addMesh(new THREE.BoxGeometry(w, h, d), mat, x, h/2, z, true);
+  if (rotY){ m.rotation.y = rotY; const t = w; w = d; d = t; }
+  const b = {x, z, w, d, h, minx: x - w/2, maxx: x + w/2, miny: 0, maxy: h, minz: z - d/2, maxz: z + d/2};
+  blocks.push(b); return b;
+}
+function overlaps(x, z, w, d, pad){ return blocks.some(b => Math.abs(b.x - x) < (b.w + w)/2 + pad && Math.abs(b.z - z) < (b.d + d)/2 + pad); }
+function buildWorld(seed){
+  while (world.children.length) world.remove(world.children[0]);
+  blocks = []; neon = []; lampHeads = [];
+  const rng = mulberry(seed * 7 + 3);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(320, 320), MAT.ground);
+  ground.rotation.x = -Math.PI/2; ground.receiveShadow = true; TEX.asphalt.repeat.set(48, 48); world.add(ground);
+  // Parkplatz-Markierungen
+  const lineGeo = new THREE.PlaneGeometry(.14, 5);
+  for (let row = -1; row <= 1; row += 2) for (let i = -8; i <= 8; i++){
+    const m = new THREE.Mesh(lineGeo, MAT.line); m.rotation.x = -Math.PI/2; m.position.set(i * 3, .012, row * 20); m.receiveShadow = true; world.add(m);
+  }
+  const longGeo = new THREE.PlaneGeometry(.18, 56);
+  [-1, 1].forEach(s => { const m = new THREE.Mesh(longGeo, MAT.lineY); m.rotation.x = -Math.PI/2; m.rotation.z = Math.PI/2; m.position.set(0, .012, s * 9); world.add(m); });
+  // Hindernisse: Container, Betonblöcke, Kisten
+  let tries = 0;
+  while (blocks.length < 18 && tries++ < 600){
+    const kind = rng();
+    const x = (rng()*2 - 1) * (ARENA - 5), z = (rng()*2 - 1) * (ARENA - 5);
+    if (Math.hypot(x, z) < 7) continue;
+    if (kind < .45){
+      const rot = rng() < .5; const w = rot ? 2.44 : 6.1, d = rot ? 6.1 : 2.44; const stack = rng() < .3;
+      if (overlaps(x, z, w, d, 3)) continue;
+      const mat = MAT.containers[Math.floor(rng()*MAT.containers.length)];
+      addBlock(x, z, w, d, stack ? 5.2 : 2.6, mat, 0);
+    } else if (kind < .75){
+      const s = 1.4 + rng()*1.2; if (overlaps(x, z, s, s, 3)) continue;
+      addBlock(x, z, s, s, s * (.8 + rng()*.6), MAT.concrete);
+    } else {
+      if (overlaps(x, z, 2.4, 2.4, 3)) continue;
+      addBlock(x, z, 2.4, 2.4, rng() < .5 ? 1.2 : 2.4, MAT.crate);
+    }
+  }
+  // Betonleitwände als Arena-Rand (instanziert)
+  const segs = [];
+  for (let i = -ARENA; i < ARENA; i += 3){ segs.push([i + 1.5, -ARENA, 0], [i + 1.5, ARENA, 0], [-ARENA, i + 1.5, Math.PI/2], [ARENA, i + 1.5, Math.PI/2]); }
+  const bar = new THREE.InstancedMesh(new THREE.BoxGeometry(2.9, 1.05, .6), MAT.concrete, segs.length);
+  const dm = new THREE.Object3D();
+  segs.forEach((s, i) => { dm.position.set(s[0], .52, s[1]); dm.rotation.set(0, s[2], 0); dm.updateMatrix(); bar.setMatrixAt(i, dm.matrix); });
+  bar.castShadow = true; bar.receiveShadow = true; world.add(bar);
+  // Laternen
+  const poleGeo = new THREE.CylinderGeometry(.08, .12, 7, 8), headGeo = new THREE.BoxGeometry(.9, .15, .35);
+  for (let i = 0; i < 12; i++){
+    const a = i / 12 * Math.PI * 2, r = ARENA + 2.2;
+    const x = Math.cos(a) * r * 1.05, z = Math.sin(a) * r * 1.05;
+    addMesh(poleGeo, MAT.pole, x, 3.5, z, true);
+    const h = addMesh(headGeo, MAT.lamp, x - Math.cos(a)*.5, 7, z - Math.sin(a)*.5); h.rotation.y = -a; lampHeads.push(h);
+  }
+  // Stadt drumherum
+  const words = ['MUSIFY','BASS','HOTEL','ECHO','24H','CLUB','DROP','HALL'];
+  for (let i = 0; i < 64; i++){
+    const a = i / 64 * Math.PI * 2 + rng()*.04, r = 52 + rng()*55;
+    const w = 10 + rng()*14, d = 10 + rng()*14, h = 12 + rng()*55;
+    const f = TEX.facades[Math.floor(rng()*4)];
+    const col = f.col.clone(), emi = f.emi.clone(); col.needsUpdate = emi.needsUpdate = true;
+    col.repeat.set(w / 13, h / 13); emi.repeat.copy(col.repeat);
+    const mat = new THREE.MeshStandardMaterial({map: col, emissiveMap: emi, emissive: 0xffffff, emissiveIntensity: look.win, roughness: .85});
+    mat.userData.facade = true;
+    const x = Math.cos(a) * r, z = Math.sin(a) * r;
+    const b = addMesh(new THREE.BoxGeometry(w, h, d), mat, x, h/2, z); b.rotation.y = -a;
+    if (i % 4 === 1){
+      const word = words[Math.floor(rng()*words.length)];
+      const nm = new THREE.MeshBasicMaterial({map: neonTex(word), transparent: true, toneMapped: false, depthWrite: false});
+      nm.userData.hot = rng() < .5;
+      const sign = new THREE.Mesh(new THREE.PlaneGeometry(9, 9), nm);
+      const inward = r - d/2 - .3;
+      sign.position.set(Math.cos(a) * inward, Math.min(h - 4, 9 + rng()*10), Math.sin(a) * inward);
+      sign.lookAt(0, sign.position.y, 0); world.add(sign); neon.push(nm);
+    }
+  }
+}
+function applyLook(styleKey){
+  const st = STYLES[styleKey]; look = LOOK[styleKey];
+  palette.hot.set(st.hot).convertSRGBToLinear(); palette.cold.set(st.cold).convertSRGBToLinear();
+  skyMat.uniforms.top.value.set(look.top); skyMat.uniforms.hor.value.set(look.hor); skyMat.uniforms.sunC.value.set(look.sun);
+  skyMat.uniforms.sunD.value.set(look.dir[0], look.dir[1], look.dir[2]).normalize();
+  scene.fog.color.copy(lin(look.fog)); scene.fog.density = look.fogD;
+  hemi.color.copy(lin(look.hemiS)); hemi.groundColor.copy(lin(look.hemiG)); hemi.intensity = look.hemiI;
+  sun.color.copy(lin(look.sun)); sun.intensity = look.sunI;
+  renderer.toneMappingExposure = look.exp;
+  world.traverse(o => { if (o.material && o.material.userData && o.material.userData.facade) o.material.emissiveIntensity = look.win; });
+  MAT.visor.color.copy(palette.cold); MAT.ring.color.copy(palette.cold);
+  document.documentElement.style.setProperty('--hot', st.hot);
+  document.documentElement.style.setProperty('--cold', st.cold);
+}
+function followSun(x, z){
+  const d = skyMat.uniforms.sunD.value;
+  sun.position.set(x + d.x * 60, Math.max(18, d.y * 60 + 20), z + d.z * 60); sun.target.position.set(x, 0, z);
+}
+function pulseWorld(pulse, energy, sectName){
+  const k = .55 + pulse * .9 * clamp(energy, .2, 1.1);
+  neon.forEach(m => m.color.copy(m.userData.hot ? palette.hot : palette.cold).multiplyScalar(k * 2.2));
+  lampHeads.forEach(h => h.material.color.setRGB(1, .85, .62).multiplyScalar(1.2 + pulse * .6));
+  const brk = sectName === 'break';
+  scene.fog.density = look.fogD * (brk ? 1.7 : 1 - energy * .15);
+  sun.intensity = look.sunI * (brk ? .6 : 1 + energy * .15);
+  skyMat.uniforms.k.value = brk ? .75 : 1 + pulse * .06 * energy;
+}
+
+/* ---------------- Modelle ---------------- */
+const DG = {
+  body: new THREE.SphereGeometry(.42, 20, 14), arm: new THREE.BoxGeometry(1.7, .05, .09), rotor: new THREE.CylinderGeometry(.36, .36, .012, 24),
+  motor: new THREE.CylinderGeometry(.07, .08, .14, 12), eye: new THREE.SphereGeometry(.085, 12, 10), gun: new THREE.CylinderGeometry(.035, .045, .45, 10),
+  pod: new THREE.BoxGeometry(.26, .2, .62), cap: new THREE.BoxGeometry(.5, .12, .42), skid: new THREE.BoxGeometry(.04, .04, .8)
+};
+function makeDrone(type){
+  const g = new THREE.Group(), inner = new THREE.Group(); g.add(inner); inner.scale.setScalar(type ? 2 : 1.1);
+  const body = new THREE.Mesh(DG.body, MAT.metal); body.scale.set(1, .48, 1.3); body.castShadow = true; inner.add(body);
+  const cap = new THREE.Mesh(DG.cap, MAT.dark); cap.position.y = .17; inner.add(cap);
+  [Math.PI/4, -Math.PI/4].forEach(r => { const a = new THREE.Mesh(DG.arm, MAT.dark); a.rotation.y = r; a.castShadow = true; inner.add(a); });
+  const rotors = [];
+  [[.6,.6],[-.6,.6],[.6,-.6],[-.6,-.6]].forEach(([x, z]) => {
+    const m = new THREE.Mesh(DG.motor, MAT.metal); m.position.set(x, .06, z); inner.add(m);
+    const r = new THREE.Mesh(DG.rotor, MAT.rotor); r.position.set(x, .14, z); inner.add(r); rotors.push(r);
+  });
+  const eye = new THREE.Mesh(DG.eye, MAT.eye); eye.position.set(0, 0, -.52); inner.add(eye);
+  const gun = new THREE.Mesh(DG.gun, MAT.dark); gun.rotation.x = Math.PI/2; gun.position.set(0, -.2, -.3); inner.add(gun);
+  [-.25, .25].forEach(x => { const s = new THREE.Mesh(DG.skid, MAT.dark); s.position.set(x, -.28, 0); inner.add(s); });
+  if (type){
+    [-.58, .58].forEach(x => { const p = new THREE.Mesh(DG.pod, MAT.warn); p.position.set(x, -.06, -.05); p.castShadow = true; inner.add(p); const e2 = new THREE.Mesh(DG.eye, MAT.eye); e2.position.set(x, -.06, -.38); e2.scale.setScalar(.6); inner.add(e2); });
+  }
+  g.userData.rotors = rotors; scene.add(g); return g;
+}
+function animDrone(m, dt, vx, vz, yaw){
+  m.userData.rotors.forEach(r => r.rotation.y += dt * 40);
+  m.rotation.y = yaw;
+  const ix = m.children[0];
+  ix.rotation.x = lerp(ix.rotation.x, clamp(-Math.hypot(vx, vz) * .05, -.35, .35), .1);
+}
+function makeAvatar(){
+  const g = new THREE.Group();
+  const legGeo = new THREE.CylinderGeometry(.09, .08, .9, 10), bootGeo = new THREE.BoxGeometry(.16, .12, .3);
+  const legs = [-.13, .13].map(x => { const p = new THREE.Group(); p.position.set(x, .95, 0); const l = new THREE.Mesh(legGeo, MAT.suit); l.position.y = -.45; l.castShadow = true; p.add(l); const b = new THREE.Mesh(bootGeo, MAT.dark); b.position.set(0, -.88, -.05); p.add(b); g.add(p); return p; });
+  const torso = new THREE.Mesh(new THREE.BoxGeometry(.46, .62, .26), MAT.suit); torso.position.y = 1.28; torso.castShadow = true; g.add(torso);
+  const vest = new THREE.Mesh(new THREE.BoxGeometry(.5, .44, .32), MAT.armor); vest.position.y = 1.34; vest.castShadow = true; g.add(vest);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(.15, 16, 12), MAT.suit); head.position.y = 1.74; g.add(head);
+  const helm = new THREE.Mesh(new THREE.SphereGeometry(.175, 16, 12, 0, Math.PI*2, 0, Math.PI*.6), MAT.armor); helm.position.y = 1.76; helm.castShadow = true; g.add(helm);
+  const visor = new THREE.Mesh(new THREE.BoxGeometry(.24, .055, .06), MAT.visor); visor.position.set(0, 1.74, -.14); g.add(visor);
+  const armGeo = new THREE.CylinderGeometry(.06, .055, .55, 8);
+  [[-.3, .2], [.3, -.15]].forEach(([x, r]) => { const a = new THREE.Mesh(armGeo, MAT.suit); a.position.set(x, 1.32, -.2); a.rotation.set(Math.PI/2.6, 0, r); a.castShadow = true; g.add(a); });
+  const rifle = new THREE.Mesh(new THREE.BoxGeometry(.07, .1, .8), MAT.dark); rifle.position.set(.05, 1.3, -.45); rifle.castShadow = true; g.add(rifle);
+  g.userData.legs = legs; g.visible = false; scene.add(g); return g;
+}
+const avatar = makeAvatar();
+function makeViewmodel(){
+  const g = new THREE.Group();
+  const part = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); g.add(m); return m; };
+  part(new THREE.BoxGeometry(.07, .09, .42), MAT.dark, 0, 0, 0);
+  part(new THREE.BoxGeometry(.075, .075, .26), MAT.metal, 0, -.005, -.3);
+  const barrel = part(new THREE.CylinderGeometry(.014, .014, .26, 10), MAT.metal, 0, .01, -.52); barrel.rotation.x = Math.PI/2;
+  const mag = part(new THREE.BoxGeometry(.045, .16, .08), MAT.dark, 0, -.11, -.06); mag.rotation.x = .25;
+  part(new THREE.BoxGeometry(.05, .1, .2), MAT.dark, 0, -.02, .28);
+  part(new THREE.BoxGeometry(.035, .04, .1), MAT.metal, 0, .07, -.05);
+  const strip = part(new THREE.BoxGeometry(.004, .012, .2), MAT.visor, .037, .01, -.12);
+  const flash = new THREE.Group(); flash.position.set(0, .01, -.68);
+  [0, Math.PI/2].forEach(r => { const p = new THREE.Mesh(new THREE.PlaneGeometry(.28, .28), MAT.flash); p.rotation.y = r; flash.add(p); });
+  const fp = new THREE.Mesh(new THREE.PlaneGeometry(.2, .2), MAT.flash); fp.rotation.x = Math.PI/2; flash.add(fp);
+  flash.visible = false; g.add(flash);
+  const light = new THREE.PointLight(0xffb060, 0, 9, 2); light.position.set(0, .02, -.7); g.add(light);
+  g.scale.setScalar(.72); g.position.set(.17, -.16, -.34); g.userData = {flash, light, strip};
+  camera.add(g); return g;
+}
+const gun = makeViewmodel();
+
+/* ---------------- Effekte ---------------- */
+const pool = {bolts: [], tracers: [], booms: [], rings: [], sparks: []};
+const boltGeo = new THREE.SphereGeometry(.13, 10, 8);
+function getBolt(){ let b = pool.bolts.find(x => !x.visible); if (!b){ b = new THREE.Mesh(boltGeo, MAT.bolt); b.scale.set(1, 1, 2.2); scene.add(b); pool.bolts.push(b); } b.visible = true; return b; }
+function hideBolts(){ pool.bolts.forEach(b => b.visible = false); }
+function spawnTracer(a, b){
+  let tr = pool.tracers.find(x => x.life <= 0);
+  if (!tr){
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(6), 3));
+    tr = {line: new THREE.Line(geo, new THREE.LineBasicMaterial({color: 0xffe2a8, transparent: true, toneMapped: false})), life: 0};
+    tr.line.frustumCulled = false; scene.add(tr.line); pool.tracers.push(tr);
+  }
+  // kurzes Leuchtspur-Stück, das vom Lauf zum Ziel fliegt
+  tr.a = a; tr.b = b; tr.life = .09; tr.line.visible = true; setTracer(tr, 0);
+}
+function setTracer(tr, k){
+  const p = tr.line.geometry.attributes.position, a = tr.a, b = tr.b;
+  const k0 = clamp(k - .35, 0, 1), k1 = clamp(k + .1, 0, 1);
+  p.setXYZ(0, lerp(a[0], b[0], k0), lerp(a[1], b[1], k0), lerp(a[2], b[2], k0));
+  p.setXYZ(1, lerp(a[0], b[0], k1), lerp(a[1], b[1], k1), lerp(a[2], b[2], k1)); p.needsUpdate = true;
+}
+const debrisGeo = new THREE.BoxGeometry(.14, .06, .2), fireGeo = new THREE.SphereGeometry(1, 16, 12);
+function spawnBoom(pos, size){
+  let b = pool.booms.find(x => x.life <= 0);
+  if (!b){
+    b = {fire: new THREE.Mesh(fireGeo, MAT.fire.clone()), smoke: new THREE.Mesh(fireGeo, MAT.smoke.clone()), deb: [], life: 0};
+    for (let i = 0; i < 8; i++){ const d = new THREE.Mesh(debrisGeo, MAT.dark); d.castShadow = true; scene.add(d); b.deb.push({m: d, v: [0,0,0]}); }
+    scene.add(b.fire); scene.add(b.smoke); pool.booms.push(b);
+  }
+  b.life = 1.6; b.size = size; b.p = pos.slice();
+  b.fire.position.set(pos[0], pos[1], pos[2]); b.smoke.position.set(pos[0], pos[1], pos[2]);
+  b.fire.visible = b.smoke.visible = true;
+  b.deb.forEach(d => { d.m.visible = true; d.m.position.set(pos[0], pos[1], pos[2]); d.v = [(Math.random()-.5)*8, 3 + Math.random()*5, (Math.random()-.5)*8]; d.m.rotation.set(Math.random()*3, Math.random()*3, 0); });
+}
+function spawnSparks(pos, cold){
+  let s = pool.sparks.find(x => x.life <= 0);
+  if (!s){ s = {m: new THREE.Mesh(fireGeo, MAT.fire.clone()), life: 0}; scene.add(s.m); pool.sparks.push(s); }
+  s.life = .14; s.m.position.set(pos[0], pos[1], pos[2]); s.m.visible = true;
+  s.m.material.color.copy(cold ? palette.cold : new THREE.Color(1, .75, .35));
+}
+function spawnRing(pos){
+  let r = pool.rings.find(x => x.life <= 0);
+  if (!r){ r = {m: new THREE.Mesh(new THREE.RingGeometry(.9, 1, 64), MAT.ring.clone()), life: 0}; r.m.rotation.x = -Math.PI/2; scene.add(r.m); pool.rings.push(r); }
+  r.m.position.set(pos[0], .2, pos[2]); r.life = 1; r.m.visible = true; r.m.material.color.copy(palette.cold);
+}
+function updateFx(dt){
+  pool.tracers.forEach(t => { if (t.life > 0){ t.life -= dt; setTracer(t, 1 - t.life / .09); t.line.material.opacity = clamp(t.life / .05, 0, 1); if (t.life <= 0) t.line.visible = false; } });
+  pool.booms.forEach(b => {
+    if (b.life <= 0) return;
+    b.life -= dt; const age = 1.6 - b.life;
+    const fk = clamp(age / .35, 0, 1);
+    b.fire.scale.setScalar(.2 + fk * b.size * .45); b.fire.material.opacity = (1 - fk) * .95;
+    b.fire.material.color.setRGB(1, .55 + (1 - fk) * .4, .2 + (1 - fk) * .5);
+    b.fire.visible = fk < 1;
+    const sk = clamp(age / 1.6, 0, 1);
+    b.smoke.scale.setScalar(.3 + sk * b.size * .55); b.smoke.position.y = b.p[1] + sk * 2.2; b.smoke.material.opacity = (1 - sk) * .55;
+    b.deb.forEach(d => { if (!d.m.visible) return; d.v[1] -= 18 * dt; d.m.position.x += d.v[0]*dt; d.m.position.y += d.v[1]*dt; d.m.position.z += d.v[2]*dt; d.m.rotation.x += dt*8; if (d.m.position.y < .04){ d.m.position.y = .04; d.v[1] *= -.3; d.v[0] *= .6; d.v[2] *= .6; } });
+    if (b.life <= 0){ b.fire.visible = b.smoke.visible = false; b.deb.forEach(d => d.m.visible = false); }
+  });
+  pool.sparks.forEach(s => { if (s.life > 0){ s.life -= dt; s.m.scale.setScalar(.05 + (1 - s.life/.14) * .35); s.m.material.opacity = s.life / .14; if (s.life <= 0) s.m.visible = false; } });
+  pool.rings.forEach(r => { if (r.life > 0){ r.life -= dt; const k = 1 - r.life; r.m.scale.setScalar(1 + k * 18); r.m.material.opacity = (1 - k) * .9; if (r.life <= 0) r.m.visible = false; } });
+}
+function clearFx(){
+  pool.tracers.forEach(t => { t.life = 0; t.line.visible = false; });
+  pool.booms.forEach(b => { b.life = 0; b.fire.visible = b.smoke.visible = false; b.deb.forEach(d => d.m.visible = false); });
+  pool.sparks.forEach(s => { s.life = 0; s.m.visible = false; });
+  pool.rings.forEach(r => { r.life = 0; r.m.visible = false; });
+  hideBolts();
+}
+
+/* ---------------- Geometrie-Hilfen ---------------- */
+function rayBox(o, d, b){
+  let tmin = 0, tmax = 400;
+  const mins = [b.minx, b.miny, b.minz], maxs = [b.maxx, b.maxy, b.maxz];
+  for (let a = 0; a < 3; a++){
+    if (Math.abs(d[a]) < 1e-6){ if (o[a] < mins[a] || o[a] > maxs[a]) return null; }
+    else { let t1 = (mins[a] - o[a]) / d[a], t2 = (maxs[a] - o[a]) / d[a]; if (t1 > t2){ const s = t1; t1 = t2; t2 = s; } tmin = Math.max(tmin, t1); tmax = Math.min(tmax, t2); if (tmin > tmax) return null; }
+  }
+  return tmin;
+}
+function raySphere(o, d, c, r){
+  const ox = c[0]-o[0], oy = c[1]-o[1], oz = c[2]-o[2];
+  const tca = ox*d[0] + oy*d[1] + oz*d[2]; if (tca < 0) return null;
+  const d2 = ox*ox + oy*oy + oz*oz - tca*tca; if (d2 > r*r) return null;
+  return tca - Math.sqrt(r*r - d2);
+}
+function losClear(o, p){
+  const dx = p[0]-o[0], dy = p[1]-o[1], dz = p[2]-o[2], dist = Math.hypot(dx, dy, dz) || 1, d = [dx/dist, dy/dist, dz/dist];
+  for (const b of blocks){ const t = rayBox(o, d, b); if (t != null && t < dist - .6) return false; }
+  return true;
+}
+function pushOut(obj, r){
+  for (const b of blocks){
+    const cx = clamp(obj.x, b.minx, b.maxx), cz = clamp(obj.z, b.minz, b.maxz);
+    const dx = obj.x - cx, dz = obj.z - cz, dd = Math.hypot(dx, dz);
+    if (dd < r){
+      if (dd > 1e-4){ obj.x = cx + dx/dd*r; obj.z = cz + dz/dd*r; }
+      else { obj.x = b.x + (obj.x >= b.x ? b.w/2 + r : -b.w/2 - r); }
+    }
+  }
+  obj.x = clamp(obj.x, -ARENA + .6 + r, ARENA - .6 - r); obj.z = clamp(obj.z, -ARENA + .6 + r, ARENA - .6 - r);
+}
+const inBlock = (x, y, z) => blocks.some(b => x > b.minx && x < b.maxx && z > b.minz && z < b.maxz && y < b.maxy);
+const wrapAng = a => { while (a > Math.PI) a -= Math.PI*2; while (a < -Math.PI) a += Math.PI*2; return a; };
+
+/* ---------------- Zustand & Einstellungen ---------------- */
+let ctx = null, music = null;
+let mode = 'menu';            // menu | brief | game | paused | inter | end | film | shots
+let plan = null, run = null, styleKey = 'setlist';
+const player = {x:0, z:0, yaw:0, pitch:0, hp:100, alive:true, dashT:0, dashCd:0, inv:0, respawn:0, bob:0};
+let enemies = [], bolts = [], nextId = 1;
+const input = {keys:{}, lookX:0, lookY:0, joyX:0, joyY:0, firing:false, fireHeld:0, dash:false};
+let lastT = 0, recT = -1, lastBeatIdx = -1, lastEighth = -1, lastSegIdx = -1, shake = 0, spawnCd = 0, fireCd = 0, combo = 0, bestCombo = 0, recoil = 0, flashT = 0, interShown = {};
+let isCoarse = matchMedia('(pointer:coarse)').matches;
+if (isCoarse) document.body.classList.add('coarse');
+function loadSettings(){ try { return JSON.parse(localStorage.getItem('musify-shooter-settings') || '{}'); } catch(e){ return {}; } }
+const settings = Object.assign({sens: 1, autofire: isCoarse, assist: isCoarse}, loadSettings());
+function saveSettings(){ try { localStorage.setItem('musify-shooter-settings', JSON.stringify(settings)); } catch(e){} }
+const setCards = [];
+function buildSettings(el, p){
+  const grid = document.createElement('div'); grid.className = 'set';
+  const add = (labelText, sub, inp) => { const l = document.createElement('label'); l.htmlFor = inp.id; l.textContent = labelText; if (sub){ const s = document.createElement('small'); s.textContent = sub; l.appendChild(s); } grid.append(l, inp); };
+  const sens = Object.assign(document.createElement('input'), {type: 'range', id: p + '-sens', min: .4, max: 2.6, step: .1, value: settings.sens});
+  const auto = Object.assign(document.createElement('input'), {type: 'checkbox', id: p + '-auto', checked: settings.autofire});
+  const assist = Object.assign(document.createElement('input'), {type: 'checkbox', id: p + '-assist', checked: settings.assist});
+  add('Umsehen: Empfindlichkeit', 'Weiter rechts dreht schneller', sens);
+  add('Automatisch feuern', 'Schießt im Takt, sobald ein Gegner im Fadenkreuz ist', auto);
+  add('Zielhilfe', 'Zieht das Fadenkreuz sanft zum nächsten Gegner', assist);
+  const sync = () => { settings.sens = +sens.value; settings.autofire = auto.checked; settings.assist = assist.checked; saveSettings(); setCards.forEach(c => c !== api && c.refresh()); };
+  [sens, auto, assist].forEach(i => i.addEventListener('input', sync));
+  const api = {refresh(){ sens.value = settings.sens; auto.checked = settings.autofire; assist.checked = settings.assist; }};
+  setCards.push(api); el.appendChild(grid);
+}
+buildSettings($('#set-start'), 'ss'); buildSettings($('#set-pause'), 'sp');
+
+/* ---------------- Story-Engine ---------------- */
+const PREMISE = 'Welt: Eine Großstadt, in der Musik die Wirklichkeit trägt. Solange Musik spielt, brennen die Lichter, fahren die Bahnen, halten die Gebäude. Eine Macht der Stille schickt bewaffnete Drohnen, die Klang fressen und Viertel für Viertel verstummen lassen. Hauptfigur ist ein Klangläufer mit dem Codenamen PULSE, der im Takt kämpft. Funkkontakt ist ECHO, eine Tontechnikerin in einem versteckten Studio, trocken, warm, manchmal witzig. Der Ton ist realistisch und filmisch, kein Comic.';
+const story = {world: null, briefing: null, radio: [], chapters: [], title: null, subtitle: ''};
+let sampleFn = null, tts = null, downloads = null;
+cap('sample').then(s => { sampleFn = s; });
+const inClaude = !!(window.claude && window.claude.use);
+// Ersatz-Stimme außerhalb von Claude (z. B. GitHub-Seite): die Sprachausgabe des Geräts
+function browserTts(){
+  if (!('speechSynthesis' in window)) return null;
+  const lineH = [], stateH = []; let gen = 0;
+  const voice = () => speechSynthesis.getVoices().find(v => /^de/i.test(v.lang));
+  return {
+    speak(input){
+      speechSynthesis.cancel(); const my = ++gen;
+      const lines = Array.isArray(input) ? input : [{text: String(input)}];
+      stateH.forEach(f => f({state: 'speaking'}));
+      return new Promise((res, rej) => {
+        let i = 0;
+        const next = () => {
+          if (my !== gen){ rej({code: 'replaced'}); return; }
+          if (i >= lines.length){ stateH.forEach(f => f({state: 'idle', reason: 'completed'})); res(); return; }
+          const L = lines[i], u = new SpeechSynthesisUtterance(L.text), v = voice();
+          u.lang = 'de-DE'; if (v) u.voice = v;
+          const idx = i; u.onstart = () => lineH.forEach(f => f({line: idx, id: L.id}));
+          u.onend = u.onerror = () => { i++; next(); };
+          speechSynthesis.speak(u);
+        };
+        next();
+      });
+    },
+    stop(){ gen++; speechSynthesis.cancel(); stateH.forEach(f => f({state: 'idle', reason: 'stopped'})); },
+    onLine(f){ lineH.push(f); return () => {}; },
+    onState(f){ stateH.push(f); return () => {}; }
+  };
+}
+cap('tts').then(t => { tts = t || browserTts(); if (!tts){ ['#btn-read', '#btn-iread'].forEach(s => $(s).hidden = true); $('#f-tts').closest('label').hidden = true; } else { tts.onLine(e => onTtsLine(e)); tts.onState(e => onTtsState(e)); } });
+cap('downloads').then(d => { downloads = d; if (!d && inClaude) ['#btn-json', '#btn-savestory', '#btn-saveshots'].forEach(s => $(s).hidden = true); });
+// Speichern: in Claude über die Download-Funktion, sonst als normaler Browser-Download
+async function saveFile(filename, data, type){
+  if (downloads) return downloads.save({filename, data});
+  if (inClaude) throw {code: 'unavailable'};
+  const blob = data instanceof Blob ? data : new Blob([data], {type: type || 'text/plain;charset=utf-8'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 5000);
+}
+if (!inClaude) $('#start-status').textContent = 'Hinweis: Die KI-Geschichte gibt es nur in der Claude-Version. Hier schreibt Echo aus einer Vorlage.';
+
+function withTimeout(p, ms){ return Promise.race([p, new Promise((_, rej) => setTimeout(() => rej({code: 'timeout'}), ms))]); }
+async function askJSON(prompt, tier, ms){
+  if (!sampleFn) throw {code: 'unavailable'};
+  return await withTimeout(sampleFn.json(prompt, {modelTier: tier || 'quick'}), ms || 20000);
+}
+function playStyle(st){
+  const mins = Math.max(.25, st.time / 60), spm = st.shots / mins, acc = st.shots ? st.hits / st.shots : 0;
+  if (st.deaths >= 2) return 'angeschlagen, kämpft sich trotzdem durch';
+  if (spm > 70 && acc < .35) return 'wild und ungestüm';
+  if (spm > 45) return 'aggressiv, immer nach vorn';
+  if (acc > .55) return 'präzise und kühl';
+  if (st.dashes > 6) return 'beweglich, weicht ständig aus';
+  return 'vorsichtig und taktisch';
+}
+const ORD = ['ersten', 'zweiten', 'dritten'];
+function sectionLabel(t){
+  const s = segAt(plan, t);
+  const same = plan.segs.filter(x => x.ch === s.ch && x.name === s.name);
+  const n = same.indexOf(s);
+  return (same.length > 1 ? `im ${ORD[n] || ''} ` : 'im ') + SECT_DE[s.name];
+}
+function chapterFacts(c){
+  const ch = plan.chapters[c], s = run.stats[c];
+  const E = run.events.filter(e => e.t >= ch.startT && e.t < ch.endT + .5);
+  const kills = E.filter(e => e.type === 'kill');
+  const bySec = {}; kills.forEach(k => { const l = sectionLabel(k.t); bySec[l] = (bySec[l] || 0) + 1; });
+  const deaths = E.filter(e => e.type === 'death').map(e => sectionLabel(e.t));
+  const acc = s.shots ? Math.round(100 * s.hits / s.shots) : 0, beat = s.hits ? Math.round(100 * s.beatHits / s.hits) : 0;
+  const dmg = s.damage > 150 ? 'schwer getroffen' : s.damage > 60 ? 'mehrfach getroffen' : s.damage > 0 ? 'nur gestreift' : 'kein einziger Treffer abbekommen';
+  return [
+    `Zerstörte Drohnen: ${kills.length}` + (kills.length ? ` (${Object.entries(bySec).map(([l, n]) => `${n} ${l}`).join(', ')})` : ''),
+    `Davon schwere Kampfdrohnen: ${kills.filter(k => k.k).length}`,
+    deaths.length ? `PULSE ist ${deaths.length} Mal zusammengebrochen und wurde von ECHO zurückgeholt: ${deaths.join(', ')}` : 'PULSE ist nie zusammengebrochen',
+    `Verletzungen: ${dmg}`,
+    `Treffsicherheit ${acc} %, Spielweise: ${playStyle(s)}`,
+    `Gefühl für den Takt: ${beat} % der Treffer saßen genau auf dem Beat, längste Serie im Takt: ${s.bestCombo}`,
+    `Ausweichsprünge: ${s.dashes}`
+  ];
+}
+function storySoFar(upto){
+  const parts = [];
+  if (story.briefing) parts.push(`Prolog (ECHOs Briefing): ${story.briefing.text}`);
+  for (let i = 0; i < upto; i++){ const c = story.chapters[i]; if (c && c.text) parts.push(`Kapitel ${i+1} "${c.title}":\n${c.text}`); }
+  return parts.join('\n\n') || '(noch nichts)';
+}
+function radioCtx(c){
+  const ch = plan.chapters[c], st = STYLES[ch.style], s = run.stats[c], mi = musicAt(plan, music.time());
+  const acc = s.shots ? Math.round(100 * s.hits / s.shots) : 0;
+  return [PREMISE,
+    `Diese Runde: ${story.world.stadt}, Gegner ${story.world.gegner}, Mission ${story.world.mission}.`,
+    `Musik gerade: ${st.name}, ${ch.bpm} BPM, Stimmung ${LOOK[ch.style].mood}, Abschnitt ${SECT_DE[mi.name]}. Kapitel ${c+1} von ${plan.chapters.length}.`,
+    `Lage: ${s.kills} Drohnen zerstört in diesem Kapitel, Treffsicherheit ${acc} %, ${s.deaths} Zusammenbrüche, Lebensenergie ${Math.round(player.hp)} %, Spielweise ${playStyle(s)}.`,
+    `Letzte Funksprüche:\n${story.radio.slice(-4).map(l => '- ' + l.text).join('\n') || '- (keine)'}`].join('\n');
+}
+const RADIO_TASK = {
+  pause: 'Die Musik geht gerade in den Break, eine kurze Atempause. Schreibe ECHOs Funkspruch: reagiere konkret darauf, wie PULSE gerade kämpft, und deute eine Wendung an.',
+  tod: 'PULSE ist gerade zusammengebrochen und wird von ECHO zurückgeholt. Schreibe ECHOs kurzen Funkspruch dazu.'
+};
+async function radioLine(kind, c){
+  try { const r = await askJSON(`${radioCtx(c)}\nAufgabe: ${RADIO_TASK[kind]} Höchstens 2 kurze Sätze, Deutsch, gesprochene Sprache.\nAntworte NUR mit JSON: {"text":"..."}`, 'quick', 15000); if (r && r.text) return {text: String(r.text), ai: true}; } catch(e){}
+  return {text: localRadio(kind), ai: false};
+}
+function localWorld(seed){
+  const r = mulberry(seed);
+  const pick = a => a[Math.floor(r()*a.length)];
+  return {stadt: pick(['Neonhafen','der Bassbezirk','das Hallviertel','Oszillo-Stadt']), gegner: pick(['Die Stille','Der Dämpfer','Der Null-Chor','Das Rauschen']), mission: pick(['Erster Takt','Lautstärke halten','Signal unter Strom','Frequenz zurück'])};
+}
+function localRadio(kind){
+  const w = story.world;
+  const L = {
+    pause: [`Break. Atme durch, PULSE. Ich messe da draußen Bewegung, die mir nicht gefällt.`, `Kurze Stille, ausgerechnet jetzt. ${w.gegner} hört mit, halt die Ohren offen.`, `Du hältst den Takt besser als gedacht. ${w.gegner} merkt das auch.`],
+    tod: [`Signal weg … und wieder da. Bleib nicht stehen, wenn der Bass fällt.`, `Ich hab dich zurückgeholt. Ein zweites Mal wird teurer.`]
+  };
+  const a = L[kind]; return a[Math.floor(Math.random() * a.length)];
+}
+async function storyStart(){
+  const prompt = `${PREMISE}\nSoundtrack der Runde: ${plan.chapters.map(c => STYLES[c.style].name + ' (' + LOOK[c.style].mood + ')').join(', ')}.\nAufgabe: Erfinde für diese Runde einen Namen für die Stadt oder das Viertel, einen Namen für die Macht der Stille und einen kurzen Missionsnamen. Schreibe dann den Prolog: ECHOs Funk-Briefing an PULSE, 3 bis 4 Sätze, Deutsch, gesprochene Sprache, die Stimmung des ersten Songs spürbar.\nAntworte NUR mit JSON: {"stadt":"...","gegner":"...","mission":"...","text":"..."}`;
+  try {
+    const r = await askJSON(prompt, 'quick', 25000);
+    if (r && r.text){ story.world = {stadt: String(r.stadt || 'Neonhafen'), gegner: String(r.gegner || 'Die Stille'), mission: String(r.mission || 'Erster Takt')}; return {text: String(r.text), ai: true}; }
+  } catch(e){}
+  story.world = localWorld(run.seed);
+  return {text: `PULSE, hier ECHO. ${story.world.gegner} frisst ${story.world.stadt} Block für Block, und wo die Drohnen durch sind, bleibt nur Stille. Ich spiel dir die Musik auf die Ohren, du hältst sie am Leben. Schieß im Takt, dann trifft jeder Schuss doppelt.`, ai: false};
+}
+function chapterPrompt(c){
+  const ch = plan.chapters[c], st = STYLES[ch.style], last = c === plan.chapters.length - 1;
+  const radio = story.radio.filter(l => l.ch === c).map(l => `- ECHO: ${l.text}`).join('\n') || '- (keine)';
+  return `${PREMISE}
+Diese Runde: Stadt/Viertel "${story.world.stadt}", Macht der Stille "${story.world.gegner}", Mission "${story.world.mission}".
+
+Bisherige Geschichte:
+${storySoFar(c)}
+
+Kapitel ${c+1} von ${plan.chapters.length} wurde gerade gespielt. Musik dieses Kapitels: ${st.name}, ${ch.bpm} BPM, Stimmung: ${LOOK[ch.style].mood}. Der Song lief so: ruhiges Intro, Strophe, Aufbau (Drohnen rücken an), Drop (voller Angriff, eine Druckwelle aus Bass), Break (plötzliche Stille, die Drohnen lösen sich auf), noch ein Aufbau und Drop, dann ein ruhiges Outro.
+Was in diesem Kapitel wirklich passiert ist:
+${chapterFacts(c).map(f => '- ' + f).join('\n')}
+Funksprüche in diesem Kapitel:
+${radio}
+
+Aufgabe: Schreibe Kapitel ${c+1} der Geschichte als lebendige, filmische Prosa. 200 bis 280 Wörter, Deutsch, Präteritum, dritte Person, nah an PULSE. Halte dich an die Ereignisse oben (gute und schlechte Momente, Zusammenbrüche, wie präzise oder wild PULSE kämpfte) und mach daraus Szenen mit Bildern, Geräuschen und Gefühl. Die Musik ist Teil der Welt: beschreibe, wie Bass, Beat und Stille die Stadt verändern. Keine Spielbegriffe (keine Punkte, Level, Lebensenergie, Kombo, Prozentzahlen). Höchstens ein kurzer Funkspruch von ECHO als wörtliche Rede. ${last ? 'Das ist das letzte Kapitel: führe die Geschichte zu einem Ende, das zum Verlauf passt.' : 'Ende mit einem Satz, der neugierig auf das nächste Kapitel macht.'}
+Form: Erste Zeile nur der Kapiteltitel (2 bis 5 Wörter, ohne das Wort "Kapitel", ohne Anführungszeichen). Dann eine Leerzeile. Dann der Text in 3 oder 4 Absätzen, getrennt durch Leerzeilen. Kein Markdown.`;
+}
+function localChapter(c){
+  const s = run.stats[c], ch = plan.chapters[c], w = story.world, st = STYLES[ch.style], last = c === plan.chapters.length - 1;
+  const titles = ['Der erste Takt', 'Lauter werden', 'Das letzte Signal'];
+  const p1 = `Der ${st.name}-Beat legte sich über ${w.stadt} wie ein zweiter Herzschlag. Wo er hinreichte, sprangen die Laternen an, und PULSE lief los, bevor die Stille es sich anders überlegen konnte.`;
+  const p2 = s.kills > 10 ? `Als der Bass fiel, fiel auch der Himmel: Drohne um Drohne zerbrach im Takt, ${s.kills} Mal glühten Splitter auf dem Asphalt.` : `Die Drohnen kamen mit dem Aufbau, sirrend und kalt, und PULSE wich mehr aus, als ihm lieb war.`;
+  const p3 = s.deaths ? `Zweimal war alles schwarz, oder war es nur einmal? ECHOs Stimme zog ihn zurück in den Lärm. „Nicht jetzt. Nicht hier.“` : `Kein Treffer brachte ihn zu Fall. Im Break hörte er nur seinen eigenen Atem und das Summen der Stadt.`;
+  const p4 = last ? `Als das letzte Outro verklang, stand ${w.stadt} noch. Leiser als vorher, aber hell. ${w.gegner} hatte verloren, für heute.` : `Dann verklang der Song. Und irgendwo in der Ferne begann ein neuer.`;
+  return {title: titles[c] || `Kapitel ${c+1}`, text: [p1, p2, p3, p4].join('\n\n')};
+}
+async function writeChapter(c){
+  if (story.chapters[c]) return;
+  const slot = story.chapters[c] = {title: '', text: '', done: false, ai: false};
+  const apply = full => {
+    const lines = String(full).replace(/\r/g, '').split('\n');
+    while (lines.length && !lines[0].trim()) lines.shift();
+    const first = (lines.shift() || '').trim();
+    slot.title = first.replace(/^[#*\s"„“»«]+|[*"“”»«\s]+$/g, '').replace(/^Kapitel\s*\d*\s*[:.–-]?\s*/i, '');
+    slot.text = lines.join('\n').trim();
+    onStoryChange();
+  };
+  if (sampleFn){
+    try { await withTimeout(sampleFn(chapterPrompt(c), {modelTier: 'default', onText: ({text}) => apply(text)}), 150000); slot.ai = true; }
+    catch(e){ if (e && e.text) apply(e.text); }
+  }
+  if (!slot.text || slot.text.length < 80){ const f = localChapter(c); slot.title = f.title; slot.text = f.text; slot.ai = false; }
+  slot.done = true; onStoryChange();
+  if (c === plan.chapters.length - 1) writeTitle();
+}
+async function writeTitle(){
+  const fallback = {titel: story.world.mission, untertitel: `${story.world.stadt} gegen ${story.world.gegner}.`};
+  let r = fallback;
+  try { const x = await askJSON(`Hier ist eine Geschichte:\n${storySoFar(plan.chapters.length)}\n\nGib ihr einen Titel (2 bis 5 Wörter) und einen Untertitel (ein Satz). Deutsch.\nAntworte NUR mit JSON: {"titel":"...","untertitel":"..."}`, 'quick', 20000); if (x && x.titel) r = x; } catch(e){}
+  story.title = String(r.titel); story.subtitle = String(r.untertitel || '');
+  onStoryChange();
+}
+const sentences = t => (String(t).replace(/\n+/g, ' ').match(/[^.!?…]+[.!?…]+[»«"“”‘’']*\s*|[^.!?…]+$/g) || []).map(s => s.trim()).filter(Boolean);
+function addRadio(kind, text, ai, c){
+  const line = {t: music ? Math.max(0, music.time()) : 0, kind, who: 'Echo', text, ai, ch: c};
+  story.radio.push(line); showRadio('Echo', text);
+}
+
+/* ---- Geschichte anzeigen ---- */
+function renderStory(el, opts){
+  el.textContent = '';
+  const sec = (label, title, text, writing) => {
+    const s = document.createElement('section');
+    const h3 = document.createElement('h3'); h3.textContent = label; s.appendChild(h3);
+    if (title){ const h4 = document.createElement('h4'); h4.textContent = title; s.appendChild(h4); }
+    const paras = String(text || '').split(/\n\s*\n/).filter(p => p.trim());
+    if (!paras.length && writing) paras.push('');
+    paras.forEach((p, i) => { const e = document.createElement('p'); e.textContent = p.trim(); if (writing && i === paras.length - 1) e.className = 'writing'; s.appendChild(e); });
+    el.appendChild(s);
+  };
+  if (opts.prolog && story.briefing) sec('Prolog', story.world ? story.world.mission : '', story.briefing.text);
+  const from = opts.only != null ? opts.only : 0, to = opts.only != null ? opts.only + 1 : (opts.upto != null ? opts.upto : plan.chapters.length);
+  for (let c = from; c < to; c++){
+    const ch = story.chapters[c];
+    if (!ch){ if (opts.only != null) sec(`Kapitel ${c+1}`, '', '', true); continue; }
+    sec(`Kapitel ${c+1} · ${STYLES[plan.chapters[c].style].name}`, ch.title, ch.text, !ch.done);
+  }
+  if (opts.radio && story.radio.length){
+    const s = document.createElement('section'); const h3 = document.createElement('h3'); h3.textContent = 'Funksprüche'; s.appendChild(h3);
+    story.radio.forEach(l => { const p = document.createElement('p'); p.className = 'radio'; p.textContent = l.text; s.appendChild(p); });
+    el.appendChild(s);
+  }
+}
+function onStoryChange(){
+  if (mode === 'inter'){
+    renderStory($('#i-prose'), {only: interC});
+    const ch = story.chapters[interC];
+    $('#i-status').textContent = ch && ch.done ? (ch.ai ? '' : 'Story-KI nicht erreichbar, dieses Kapitel stammt aus der Vorlage.') : 'Echo schreibt das Kapitel …';
+  }
+  if (mode === 'end'){
+    renderStory($('#e-story'), {prolog: true});
+    $('#e-title').textContent = story.title || 'Die Geschichte';
+    const n = run.chaptersPlayed || plan.chapters.length, allDone = story.chapters.length >= n && story.chapters.slice(0, n).every(c => c && c.done);
+    $('#btn-film').disabled = !allDone; $('#btn-shots').disabled = !allDone;
+    $('#e-status').textContent = allDone ? '' : 'Echo schreibt noch am letzten Kapitel …';
+  }
+}
+function storyMarkdown(){
+  const out = [`# ${story.title || story.world.mission}`, story.subtitle ? `*${story.subtitle}*` : '', '', '## Prolog', '', story.briefing.text, ''];
+  story.chapters.forEach((c, i) => { if (c) out.push(`## Kapitel ${i+1}: ${c.title}`, '', c.text, ''); });
+  out.push('---', `Erspielt mit Musify Shooter · Soundtrack: ${plan.chapters.map(c => STYLES[c.style].name).join(', ')} · ${run.total.kills} zerstörte Drohnen`);
+  return out.filter((l, i) => !(l === '' && out[i-1] === '')).join('\n');
+}
+
+/* ---- Vorlesen ---- */
+let reading = null;
+function readAloud(lines, btn){
+  if (!tts) return;
+  if (reading){ tts.stop(); return; }
+  reading = btn; btn.textContent = 'Vorlesen stoppen';
+  tts.speak(lines.map((text, i) => ({text, voice: 'rounded', language: 'de', id: 'r' + i}))).catch(() => {}).finally(() => { if (reading === btn){ reading = null; btn.textContent = 'Vorlesen'; } });
+}
+function onTtsState(e){ if (e.state === 'idle' && reading){ reading.textContent = 'Vorlesen'; reading = null; } }
+function onTtsLine(e){ if (film.on && e.id && e.id.startsWith('f')) film.ttsSub = film.ttsLines[e.id] || null; }
+$('#btn-iread').onclick = () => { const ch = story.chapters[interC]; if (ch && ch.text) readAloud([ch.title + '.', ...ch.text.split(/\n\s*\n/)], $('#btn-iread')); };
+$('#btn-read').onclick = () => { const L = [story.title || '', story.briefing.text]; story.chapters.forEach(c => c && L.push(c.title + '.', ...c.text.split(/\n\s*\n/))); readAloud(L.filter(Boolean), $('#btn-read')); };
+$('#btn-savestory').onclick = async () => {
+  try { await saveFile(fileName(story.title || 'geschichte') + '.md', storyMarkdown(), 'text/markdown;charset=utf-8'); $('#e-status').textContent = 'Geschichte gespeichert.'; } catch(e){ $('#e-status').textContent = e && e.code === 'declined' ? 'Speichern abgebrochen.' : 'Speichern hat nicht geklappt.'; }
+};
+const fileName = s => String(s).replace(/[^\wäöüÄÖÜß -]+/g, '').trim().replace(/\s+/g, '-').slice(0, 60) || 'musify';
+
+/* ---------------- HUD ---------------- */
+let radioTimer = null, radioHide = null, bannerT = 0, hitT = 0, hurtT = 0;
+function showRadio(who, text){
+  const box = $('#radio'); $('#r-who').textContent = who; const el = $('#r-text'); el.textContent = '';
+  box.style.opacity = 1; let i = 0;
+  clearInterval(radioTimer); clearTimeout(radioHide);
+  radioTimer = setInterval(() => { i += 2; el.textContent = text.slice(0, i); if (i >= text.length){ clearInterval(radioTimer); radioHide = setTimeout(() => { box.style.opacity = 0; }, 8000); } }, 30);
+}
+function banner(big, small){
+  const b = $('#banner'); b.textContent = big;
+  if (small){ const s = document.createElement('small'); s.textContent = small; b.appendChild(s); }
+  bannerT = 2.2;
+}
+function buildTimeline(c){
+  const tl = $('#tl'); [...tl.querySelectorAll('i')].forEach(e => e.remove());
+  const segs = plan.segs.filter(s => s.ch === c), tot = plan.chapters[c].endT - plan.chapters[c].startT;
+  segs.forEach(s => { const i = document.createElement('i'); i.className = s.name; i.style.flex = (s.endT - s.startT) / tot; i.textContent = SECT_DE[s.name]; tl.insertBefore(i, $('#tlm')); });
+}
+let hudSecKey = '';
+function updateHud(t, mi, dt, locked){
+  const c = mi.ch, chp = plan.chapters[c];
+  const key = c + mi.name;
+  if (key !== hudSecKey){ hudSecKey = key; const h = $('#h-sec'); h.textContent = ''; const b = document.createElement('b'); b.textContent = c + 1; h.append('Kapitel ', b, ` · ${SECT_DE[mi.name]} · ${STYLES[chp.style].name}`); }
+  $('#tlm').style.left = (clamp((t - chp.startT) / (chp.endT - chp.startT), 0, 1) * 100) + '%';
+  $('#h-kills').textContent = run.total.kills;
+  $('#combo').textContent = combo >= 2 ? `IM TAKT ×${combo}` : '';
+  $('#h-hp').textContent = Math.round(player.hp);
+  const hpI = $('#hpb i'); hpI.style.width = player.hp + '%'; hpI.style.background = player.hp < 30 ? 'var(--hot)' : 'var(--ok)';
+  const bi = beatInfo(plan, t), ring = $('#ring');
+  ring.style.transform = `scale(${1 + bi.toNext * 1.4})`; ring.classList.toggle('on', bi.err < .085);
+  $('#cross').classList.toggle('lock', !!locked);
+  if (bannerT > 0){ bannerT -= dt; $('#banner').style.opacity = clamp(bannerT / .5, 0, 1); }
+  if (hitT > 0){ hitT -= dt; $('#hitm').style.opacity = clamp(hitT / .15, 0, 1); }
+  if (hurtT > 0){ hurtT -= dt; $('#flash').style.opacity = clamp(hurtT / .3, 0, 1); }
+}
+
+/* ---------------- Spiel-Logik ---------------- */
+function newStats(){ return {kills:0, shots:0, hits:0, beatHits:0, damage:0, deaths:0, dashes:0, bestCombo:0, time:0}; }
+function startRun(){
+  const seed = (Math.random() * 1e9) | 0;
+  plan = buildPlan(styleKey, seed);
+  run = {seed, styleKey, frames: [], events: [], stats: plan.chapters.map(newStats), total: {kills: 0, deaths: 0}, startedAt: new Date().toISOString(), shots: null};
+  Object.assign(story, {world: null, briefing: null, radio: [], chapters: [], title: null, subtitle: ''});
+  buildWorld(seed); applyLook(plan.chapters[0].style);
+  Object.assign(player, {x: 0, z: 0, yaw: 0, pitch: 0, hp: 100, alive: true, dashT: 0, dashCd: 0, inv: 0, respawn: 0});
+  enemies.forEach(e => scene.remove(e.mesh)); enemies = []; bolts = []; clearFx();
+  nextId = 1; combo = 0; bestCombo = 0; recT = -1; lastBeatIdx = -1; lastEighth = -1; lastSegIdx = -1; spawnCd = 1; interShown = {}; hudSecKey = '';
+  story.triggers = [];
+  plan.chapters.forEach((ch, c) => {
+    const br = plan.segs.find(s => s.ch === c && s.name === 'break');
+    if (br) story.triggers.push({c, reqT: br.startT - 3, showT: br.startT + .3});
+  });
+}
+function ev(type, data){ run.events.push(Object.assign({t: +music.time().toFixed(3), type}, data)); }
+function targetCount(mi){ return {intro: 1, strophe: 3, aufbau: 5, drop: 7, break: 0, outro: 2}[mi.name] + (mi.name === 'break' ? 0 : mi.ch * 2); }
+function spawnEnemy(type){
+  let x, z, n = 0;
+  do { const a = Math.random() * Math.PI * 2, r = 18 + Math.random() * 10; x = clamp(player.x + Math.cos(a) * r, -ARENA + 3, ARENA - 3); z = clamp(player.z + Math.sin(a) * r, -ARENA + 3, ARENA - 3); }
+  while ((inBlock(x, 1, z) || Math.hypot(x - player.x, z - player.z) < 12) && n++ < 20);
+  enemies.push({id: nextId++, type, x, z, y: 9, hp: type ? 9 : 2, cd: 1 + Math.random(), ph: Math.random()*6.28, side: Math.random() < .5 ? -1 : 1, mesh: makeDrone(type), vx: 0, vz: 0});
+}
+function removeEnemy(e){ scene.remove(e.mesh); enemies.splice(enemies.indexOf(e), 1); }
+const eye = () => [player.x, 1.6, player.z];
+function lookDir(yaw, pitch){ const cp = Math.cos(pitch); return [-Math.sin(yaw)*cp, Math.sin(pitch), -Math.cos(yaw)*cp]; }
+function aimTarget(maxAng){
+  const o = eye(), d = lookDir(player.yaw, player.pitch); let best = null, ba = maxAng;
+  for (const e of enemies){
+    if (e.y > 6) continue;
+    const vx = e.x - o[0], vy = e.y - o[1], vz = e.z - o[2], dist = Math.hypot(vx, vy, vz);
+    if (dist > 45) continue;
+    const ang = Math.acos(clamp((vx*d[0] + vy*d[1] + vz*d[2]) / dist, -1, 1));
+    if (ang < ba && losClear(o, [e.x, e.y, e.z])){ ba = ang; best = e; }
+  }
+  return best ? {e: best, ang: ba} : null;
+}
+function fire(t, auto){
+  if (!player.alive || fireCd > 0) return;
+  fireCd = .12; recoil = 1; flashT = .05;
+  const s = run.stats[musicAt(plan, t).ch]; s.shots++;
+  const o = eye(), d = lookDir(player.yaw, player.pitch);
+  let best = 90, hitE = null;
+  for (const b of blocks){ const tt = rayBox(o, d, b); if (tt != null && tt < best) best = tt; }
+  if (d[1] < -.001){ const tg = -o[1] / d[1]; if (tg < best) best = tg; }
+  for (const e of enemies){ const tt = raySphere(o, d, [e.x, e.y, e.z], e.type ? 1.5 : .8); if (tt != null && tt < best){ best = tt; hitE = e; } }
+  const end = [o[0] + d[0]*best, o[1] + d[1]*best, o[2] + d[2]*best];
+  const onBeat = !auto && beatInfo(plan, t).err < .085;
+  if (!auto){ if (onBeat){ combo++; bestCombo = Math.max(bestCombo, combo); s.bestCombo = Math.max(s.bestCombo, combo); } else combo = 0; }
+  const cy = Math.cos(player.yaw), sy = Math.sin(player.yaw);
+  const muzzle = [o[0] + cy*.2 + d[0]*.7, o[1] - .17 + d[1]*.7, o[2] - sy*.2 + d[2]*.7];
+  spawnTracer(muzzle, end);
+  ev('shot', {a: muzzle.map(v => +v.toFixed(2)), b: end.map(v => +v.toFixed(2)), beat: onBeat ? 1 : 0, h: hitE ? 1 : 0});
+  if (hitE){
+    s.hits++; if (onBeat) s.beatHits++;
+    hitE.hp -= onBeat ? 2 + Math.min(combo, 6) * .25 : 1; hitT = .18;
+    spawnSparks(end, onBeat);
+    if (hitE.hp <= 0){
+      s.kills++; run.total.kills++;
+      spawnBoom([hitE.x, hitE.y, hitE.z], hitE.type ? 7 : 4);
+      ev('kill', {p: [+hitE.x.toFixed(2), +hitE.y.toFixed(2), +hitE.z.toFixed(2)], k: hitE.type, beat: onBeat ? 1 : 0});
+      removeEnemy(hitE);
+    }
+  } else if (best < 89) spawnSparks(end, false);
+}
+function hurt(dmg, t){
+  if (player.inv > 0 || !player.alive) return;
+  player.hp -= dmg; hurtT = .4; shake = Math.max(shake, .3);
+  const c = musicAt(plan, t).ch, s = run.stats[c]; s.damage += dmg;
+  ev('hurt', {d: dmg});
+  if (player.hp <= 0){
+    player.hp = 0; player.alive = false; player.respawn = 3; s.deaths++; run.total.deaths++; combo = 0;
+    spawnBoom([player.x, 1, player.z], 3);
+    ev('death', {p: [+player.x.toFixed(2), 1, +player.z.toFixed(2)]});
+    banner('SIGNAL VERLOREN', 'Echo holt dich zurück …');
+    if (!s.deathCall){ s.deathCall = true; radioLine('tod', c).then(r => { if (mode === 'game' || mode === 'paused') addRadio('tod', r.text, r.ai, c); }); }
+    else addRadio('tod', localRadio('tod'), false, c);
+  }
+}
+function onSection(mi){
+  const seg = mi.seg;
+  if (seg.i === 0){
+    applyLook(plan.chapters[seg.ch].style); buildTimeline(seg.ch);
+    banner(`KAPITEL ${seg.ch + 1}`, STYLES[plan.chapters[seg.ch].style].name);
+    ev('chapter', {c: seg.ch});
+  }
+  if (seg.name === 'drop'){
+    banner('DROP'); shake = .7; spawnRing([player.x, 0, player.z]);
+    for (const e of enemies){ const dx = e.x - player.x, dz = e.z - player.z, dd = Math.hypot(dx, dz) || 1; if (dd < 12){ e.x += dx/dd*6; e.z += dz/dd*6; e.hp -= 1; } }
+    ev('drop', {p: [+player.x.toFixed(2), 0, +player.z.toFixed(2)]});
+    if (enemies.filter(e => e.type).length < 1) for (let i = 0; i < 1 + seg.ch; i++) spawnEnemy(1);
+  }
+  if (seg.name === 'break'){
+    banner('BREAK', 'Atempause');
+    for (const e of [...enemies]){ spawnBoom([e.x, e.y, e.z], 2.2); ev('fade', {p: [+e.x.toFixed(2), +e.y.toFixed(2), +e.z.toFixed(2)]}); removeEnemy(e); }
+    bolts.forEach(b => b.mesh.visible = false); bolts = [];
+  }
+  if (seg.name === 'aufbau') banner('AUFBAU', 'Sie kommen');
+  if (seg.name === 'outro') writeChapter(seg.ch);
+}
+function updateGame(t, dt){
+  const mi = musicAt(plan, t);
+  const chp = plan.chapters[mi.ch], st = run.stats[mi.ch]; st.time += dt;
+  if (mi.seg.idx !== lastSegIdx){ lastSegIdx = mi.seg.idx; onSection(mi); }
+  // Kapitelende: Lesepause
+  for (let c = 0; c < plan.chapters.length - 1; c++){
+    if (t >= plan.chapters[c].endT - .03 && !interShown[c]){ interShown[c] = true; showInterlude(c); return; }
+  }
+  if (t >= plan.total + .3){ endRun(); return; }
+  // Spieler
+  let moving = 0;
+  if (!player.alive){
+    player.respawn -= dt;
+    if (player.respawn <= 0){
+      let x = 0, z = 0, n = 0; do { x = (Math.random()*2-1)*12; z = (Math.random()*2-1)*12; } while (inBlock(x, 1, z) && n++ < 20);
+      Object.assign(player, {x, z, hp: 100, alive: true, inv: 2.5}); ev('respawn', {});
+    }
+  } else {
+    player.yaw -= input.lookX; player.pitch = clamp(player.pitch - input.lookY, -1.3, 1.3);
+    input.lookX = input.lookY = 0;
+    let mx = 0, mz = 0;
+    if (input.keys.KeyW || input.keys.ArrowUp) mz -= 1;
+    if (input.keys.KeyS || input.keys.ArrowDown) mz += 1;
+    if (input.keys.KeyA || input.keys.ArrowLeft) mx -= 1;
+    if (input.keys.KeyD || input.keys.ArrowRight) mx += 1;
+    mx += input.joyX; mz += input.joyY;
+    const ml = Math.hypot(mx, mz); if (ml > 1){ mx /= ml; mz /= ml; }
+    moving = Math.min(1, ml);
+    player.dashCd -= dt; player.inv -= dt;
+    if (input.dash && player.dashCd <= 0){ player.dashT = .22; player.dashCd = 1.1; st.dashes++; ev('dash', {}); }
+    input.dash = false;
+    let sp = 7; if (player.dashT > 0){ player.dashT -= dt; sp = 21; if (ml < .1) mz = -1; }
+    const cy = Math.cos(player.yaw), sy = Math.sin(player.yaw);
+    player.x += (mx * cy + mz * sy) * sp * dt;
+    player.z += (-mx * sy + mz * cy) * sp * dt;
+    pushOut(player, .5);
+    if (mi.name === 'break') player.hp = Math.min(100, player.hp + 14*dt);
+    fireCd -= dt;
+    if (input.firing){ input.fireHeld -= dt; if (input.fireHeld <= 0){ fire(t, false); input.fireHeld = .16; } }
+  }
+  // Zielhilfe & Auto-Feuer
+  const eighth = mi.seg.idx * 10000 + Math.floor(mi.inSeg / (mi.seg.stepDur * 2));
+  const newEighth = eighth !== lastEighth; lastEighth = eighth;
+  let locked = null;
+  if (player.alive && (settings.assist || settings.autofire)){
+    const tg = aimTarget(.14);
+    if (tg){
+      const e = tg.e, ty = Math.atan2(-(e.x - player.x), -(e.z - player.z)), tp = Math.atan2(e.y - 1.6, Math.hypot(e.x - player.x, e.z - player.z));
+      if (settings.assist){ const k = Math.min(1, dt * (input.firing ? 4 : 2.2)) * (1 - tg.ang / .14 * .5); player.yaw += wrapAng(ty - player.yaw) * k; player.pitch += (tp - player.pitch) * k; }
+      if (tg.ang < .05) locked = e;
+      if (locked && settings.autofire && newEighth && !input.firing) fire(t, true);
+    }
+  }
+  // Gegner
+  spawnCd -= dt;
+  if (spawnCd <= 0 && enemies.filter(e => !e.type).length < targetCount(mi)){ spawnEnemy(0); spawnCd = mi.name === 'drop' ? .45 : 1; }
+  const beatIdx = mi.seg.idx * 1000 + Math.floor(mi.inSeg / (mi.seg.stepDur * 4));
+  const fireBeat = beatIdx !== lastBeatIdx; lastBeatIdx = beatIdx;
+  for (const e of [...enemies]){
+    const dx = player.x - e.x, dz = player.z - e.z, dd = Math.hypot(dx, dz) || 1;
+    const want = e.type ? 6 : 9 + (e.id % 4);
+    const spd = (e.type ? 2.4 : 3.6) * (.7 + mi.energy * .6);
+    let vx = 0, vz = 0;
+    if (dd > want){ vx = dx/dd; vz = dz/dd; } else { vx = -dz/dd * e.side; vz = dx/dd * e.side; }
+    e.vx = lerp(e.vx, vx * spd, .08); e.vz = lerp(e.vz, vz * spd, .08);
+    e.x += e.vx * dt; e.z += e.vz * dt; pushOut(e, e.type ? 1.8 : .9);
+    const hy = e.type ? 2.2 + Math.sin(t*1.5 + e.ph)*.15 : 2.3 + Math.sin(t*1.7 + e.ph)*.45;
+    e.y = e.y > hy ? Math.max(hy, e.y - dt * 4) : hy;
+    e.cd -= dt;
+    if (fireBeat && e.cd <= 0 && player.alive && dd < 32 && e.y < 6 && Math.random() < .12 + mi.energy * .25 && losClear([e.x, e.y, e.z], [player.x, 1.4, player.z])){
+      e.cd = e.type ? 1.6 : 2.2;
+      const tx = player.x - e.x, ty = 1.3 - e.y, tz = player.z - e.z, tl = Math.hypot(tx, ty, tz) || 1;
+      (e.type ? [-.2, 0, .2] : [0]).forEach(a => { const ca = Math.cos(a), sa = Math.sin(a); bolts.push({x: e.x, y: e.y - .2, z: e.z, vx: (tx*ca - tz*sa)/tl*12, vy: ty/tl*12, vz: (tx*sa + tz*ca)/tl*12, life: 4, mesh: getBolt()}); });
+    }
+    e.mesh.position.set(e.x, e.y, e.z);
+    animDrone(e.mesh, dt, e.vx, e.vz, Math.atan2(-dx, -dz) + Math.PI);
+  }
+  for (const b of [...bolts]){
+    b.x += b.vx*dt; b.y += b.vy*dt; b.z += b.vz*dt; b.life -= dt;
+    let dead = b.life <= 0 || b.y < 0 || inBlock(b.x, b.y, b.z) || Math.abs(b.x) > ARENA + 5 || Math.abs(b.z) > ARENA + 5;
+    if (!dead && player.alive && Math.hypot(b.x - player.x, b.y - 1.3, b.z - player.z) < .75){ hurt(12, t); dead = true; }
+    if (dead){ b.mesh.visible = false; bolts.splice(bolts.indexOf(b), 1); }
+    else { b.mesh.position.set(b.x, b.y, b.z); b.mesh.lookAt(b.x + b.vx, b.y + b.vy, b.z + b.vz); }
+  }
+  for (const tr of story.triggers){
+    if (!tr.req && t >= tr.reqT){ tr.req = true; radioLine('pause', tr.c).then(r => { tr.res = r; }); }
+    if (tr.res && !tr.shown && t >= tr.showT){ tr.shown = true; addRadio('pause', tr.res.text, tr.res.ai, tr.c); }
+  }
+  // Aufzeichnen (20 Hz)
+  if (t - recT >= .05){
+    recT = t;
+    const f = {t: +t.toFixed(3), p: [+player.x.toFixed(2), +player.z.toFixed(2), +player.yaw.toFixed(3), +player.pitch.toFixed(3), Math.round(player.hp), player.alive ? 1 : 0], e: [], b: []};
+    for (const e of enemies) f.e.push(e.id, e.type, +e.x.toFixed(2), +e.y.toFixed(2), +e.z.toFixed(2));
+    for (const b of bolts) f.b.push(+b.x.toFixed(2), +b.y.toFixed(2), +b.z.toFixed(2));
+    run.frames.push(f);
+  }
+  // Kamera & Waffe
+  shake = Math.max(0, shake - dt * 1.5);
+  const pulse = kickPulse(plan, t);
+  player.bob += dt * moving * 9;
+  camera.position.set(player.x + (Math.random()-.5)*shake*.25, player.alive ? 1.6 + Math.sin(player.bob) * .035 * moving : .45, player.z + (Math.random()-.5)*shake*.25);
+  camera.rotation.set(player.pitch + recoil * .012, player.yaw, 0);
+  camera.fov = 72 + (player.dashT > 0 ? 8 : 0); camera.updateProjectionMatrix();
+  recoil = Math.max(0, recoil - dt * 10);
+  gun.visible = player.alive;
+  gun.position.set(.17 + Math.cos(player.bob * .5) * .007 * moving, -.16 + Math.abs(Math.sin(player.bob * .5)) * .009 * moving - recoil * .008, -.34 + recoil * .035);
+  gun.rotation.x = recoil * .06;
+  flashT -= dt; gun.userData.flash.visible = flashT > 0; gun.userData.flash.rotation.z = Math.random() * 3; gun.userData.light.intensity = flashT > 0 ? 3 : 0;
+  gun.userData.strip.material.color.copy(palette.cold).multiplyScalar(.6 + pulse);
+  followSun(player.x, player.z);
+  pulseWorld(pulse, mi.energy, mi.name);
+  updateHud(t, mi, dt, locked);
+}
+
+/* ---------------- Ablauf ---------------- */
+const SCREENS = ['#scr-start', '#scr-brief', '#scr-inter', '#scr-pause', '#scr-end', '#scr-shots', '#scr-film'];
+function show(id){ SCREENS.forEach(s => $(s).hidden = s !== id); checkRotate(); }
+function setPlaying(on){ $('#hud').hidden = !on; $('#touch').hidden = !(on && isCoarse); if (!on){ input.firing = false; input.joyX = input.joyY = 0; } }
+function ensureAudio(){
+  if (!ctx){ ctx = new (window.AudioContext || window.webkitAudioContext)(); music = new Music(ctx); }
+  if (ctx.state === 'suspended') ctx.resume();
+}
+function checkRotate(){ $('#rotate').hidden = !(isCoarse && mode === 'game' && innerHeight > innerWidth * 1.05); }
+function renderStyles(){
+  const wrap = $('#styles'); wrap.textContent = '';
+  STYLE_CHOICES.forEach(s => {
+    const b = document.createElement('button'); b.setAttribute('aria-pressed', s.key === styleKey);
+    const n = document.createElement('b'); n.textContent = s.name; const sub = document.createElement('span'); sub.textContent = s.sub;
+    b.append(n, sub);
+    b.onclick = () => { styleKey = s.key; renderStyles(); applyLook(s.key === 'setlist' ? 'synth' : s.key); };
+    wrap.appendChild(b);
+  });
+}
+$('#btn-start').onclick = async () => {
+  ensureAudio();
+  const btn = $('#btn-start'); btn.disabled = true;
+  $('#start-status').textContent = 'Funkverbindung zu Echo wird aufgebaut …';
+  startRun();
+  const r = await storyStart();
+  story.briefing = r;
+  btn.disabled = false; $('#start-status').textContent = '';
+  $('#b-kicker').textContent = `${story.world.stadt} · ${story.world.gegner}`;
+  $('#b-title').textContent = story.world.mission;
+  $('#b-text').textContent = r.text;
+  $('#b-src').textContent = r.ai ? 'Live von der Story-KI geschrieben. Nach jedem Kapitel schreibt sie weiter.' : 'Story-KI nicht erreichbar. Echo spricht heute aus dem Archiv.';
+  mode = 'brief'; show('#scr-brief');
+};
+$('#btn-go').onclick = () => {
+  ensureAudio(); show(null);
+  music.start(plan); lastT = 0; mode = 'game'; setPlaying(true); checkRotate();
+  if (!isCoarse) lockPointer();
+};
+let interC = 0;
+function showInterlude(c){
+  mode = 'inter'; interC = c; ctx.suspend(); setPlaying(false);
+  if (document.pointerLockElement) document.exitPointerLock();
+  $('#radio').style.opacity = 0;
+  $('#i-kicker').textContent = `Kapitel ${c + 1} beendet · ${STYLES[plan.chapters[c].style].name}`;
+  const s = run.stats[c], box = $('#i-stats'); box.textContent = '';
+  [['Drohnen', s.kills], ['Treffsicherheit', (s.shots ? Math.round(100*s.hits/s.shots) : 0) + ' %'], ['Im Takt', (s.hits ? Math.round(100*s.beatHits/s.hits) : 0) + ' %'], ['Zusammenbrüche', s.deaths]].forEach(([l, v]) => { const d = document.createElement('div'); const b = document.createElement('b'); b.textContent = v; const sp = document.createElement('span'); sp.textContent = l; d.append(b, sp); box.appendChild(d); });
+  const nx = plan.chapters[c + 1];
+  $('#btn-next').textContent = `Weiter: Kapitel ${c + 2} · ${STYLES[nx.style].name}`;
+  writeChapter(c);
+  show('#scr-inter'); $('#scr-inter').scrollTop = 0; onStoryChange();
+}
+$('#btn-next').onclick = () => {
+  if (reading) tts.stop();
+  mode = 'game'; ctx.resume(); show(null); setPlaying(true);
+  lastT = music.time();
+  if (!isCoarse) lockPointer();
+};
+function pauseGame(){
+  if (mode !== 'game') return;
+  mode = 'paused'; ctx.suspend(); setPlaying(false); show('#scr-pause');
+  renderStory($('#p-story'), {prolog: true, upto: musicAt(plan, music.time()).ch, radio: true});
+}
+function resumeGame(){
+  mode = 'game'; ctx.resume(); show(null); setPlaying(true);
+  lastT = music.time();
+  if (!isCoarse) lockPointer();
+}
+$('#btn-resume').onclick = resumeGame;
+$('#btn-quit').onclick = () => { ctx.resume(); endRun(); };
+document.addEventListener('visibilitychange', () => { if (document.hidden) pauseGame(); });
+function endRun(){
+  if (mode === 'end') return;
+  const c = musicAt(plan, music.time()).ch;
+  mode = 'end'; music.fadeOut(1.5);
+  if (document.pointerLockElement) document.exitPointerLock();
+  setPlaying(false); $('#radio').style.opacity = 0;
+  enemies.forEach(e => scene.remove(e.mesh)); enemies = []; bolts = []; hideBolts(); gun.visible = false;
+  run.endedAt = music.time();
+  run.chaptersPlayed = c + 1;
+  // Kapitel, die noch fehlen, nachschreiben (bei vorzeitigem Ende nur bis zum aktuellen)
+  for (let i = 0; i <= c; i++) writeChapter(i);
+  const acc = run.stats.reduce((a, s) => [a[0] + s.hits, a[1] + s.shots, a[2] + s.beatHits], [0, 0, 0]);
+  const S = [['Drohnen zerstört', run.total.kills], ['Treffsicherheit', (acc[1] ? Math.round(100*acc[0]/acc[1]) : 0) + ' %'], ['Treffer im Takt', (acc[0] ? Math.round(100*acc[2]/acc[0]) : 0) + ' %'], ['Längste Serie im Takt', bestCombo], ['Zusammenbrüche', run.total.deaths], ['Spielzeit', fmtTime(Math.min(run.endedAt, plan.total))]];
+  const box = $('#e-stats'); box.textContent = '';
+  S.forEach(([l, v]) => { const d = document.createElement('div'); const b = document.createElement('b'); b.textContent = v; const s = document.createElement('span'); s.textContent = l; d.append(b, s); box.appendChild(d); });
+  show('#scr-end'); $('#scr-end').scrollTop = 0; onStoryChange();
+  if (c < plan.chapters.length - 1 && !story.title) waitThenTitle(c);
+}
+async function waitThenTitle(c){
+  const iv = setInterval(() => { if (story.chapters.slice(0, c + 1).every(x => x && x.done)){ clearInterval(iv); writeTitle(); } }, 1000);
+}
+const fmtTime = s => `${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
+$('#btn-again').onclick = () => { stopFilm(); if (reading) tts.stop(); mode = 'menu'; resize(); show('#scr-start'); };
+$('#btn-json').onclick = async () => {
+  if (!run) return;
+  const data = JSON.stringify({version: 2, styleKey: run.styleKey, seed: run.seed, world: story.world, story: {briefing: story.briefing, chapters: story.chapters, title: story.title, radio: story.radio}, stats: run.stats, total: run.total, shots: run.shots, events: run.events, frames: run.frames});
+  try { await saveFile('musify-durchlauf.json', data, 'application/json'); } catch(e){}
+};
+
+/* ---------------- Eingabe: PC ---------------- */
+let noLock = false;
+function lockPointer(){
+  try { const p = glCanvas.requestPointerLock(); if (p && p.catch) p.catch(() => { noLock = true; }); } catch(e){ noLock = true; }
+}
+document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && mode === 'game' && !noLock && !isCoarse) pauseGame(); });
+document.addEventListener('pointerlockerror', () => { noLock = true; });
+addEventListener('keydown', e => {
+  input.keys[e.code] = true;
+  if (mode === 'game'){
+    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') input.dash = true;
+    if (e.code === 'Space'){ fire(music.time(), false); e.preventDefault(); }
+    if (e.code === 'KeyP' || (e.code === 'Escape' && noLock)) pauseGame();
+  }
+});
+addEventListener('keyup', e => { input.keys[e.code] = false; });
+let drag = null;
+glCanvas.addEventListener('mousedown', e => {
+  if (mode !== 'game' || isCoarse) return;
+  if (!document.pointerLockElement && !noLock){ lockPointer(); return; }
+  if (noLock){ drag = {x: e.clientX, y: e.clientY, moved: 0}; return; }
+  if (e.button === 0){ fire(music.time(), false); input.firing = true; input.fireHeld = .25; }
+});
+addEventListener('mouseup', () => { if (drag && drag.moved < 6 && mode === 'game') fire(music.time(), false); drag = null; if (!isCoarse) input.firing = false; });
+addEventListener('mousemove', e => {
+  if (mode !== 'game' || isCoarse) return;
+  const k = .0022 * settings.sens;
+  if (document.pointerLockElement === glCanvas){ input.lookX += e.movementX * k; input.lookY += e.movementY * k; }
+  else if (drag){ const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.moved += Math.abs(dx) + Math.abs(dy); input.lookX += dx * k * 2; input.lookY += dy * k * 2; drag.x = e.clientX; drag.y = e.clientY; }
+});
+
+/* ---------------- Eingabe: Tablet (Touch-Events, mehrere Finger) ---------------- */
+const touchEl = $('#touch'), joyEl = $('#joy'), joyKnob = $('#joy i');
+const T = {joy: null, look: null, fire: null};
+function joyHome(){ joyEl.classList.add('idle'); joyEl.style.left = '130px'; joyEl.style.top = (innerHeight - 140) + 'px'; joyKnob.style.transform = ''; }
+joyHome(); addEventListener('resize', joyHome);
+function lookBy(dx, dy){ const k = .0052 * settings.sens * (1000 / Math.max(700, Math.min(innerWidth, 1400))); input.lookX += dx * k; input.lookY += dy * k * .85; }
+touchEl.addEventListener('touchstart', e => {
+  e.preventDefault();
+  if (mode !== 'game') return;
+  for (const tc of e.changedTouches){
+    const el = document.elementFromPoint(tc.clientX, tc.clientY), btn = el && el.closest ? el.closest('.tbtn') : null;
+    if (btn){
+      if (btn.id === 't-fire'){ T.fire = {id: tc.identifier, x: tc.clientX, y: tc.clientY}; btn.classList.add('on'); fire(music.time(), false); input.firing = true; input.fireHeld = .25; }
+      else if (btn.id === 't-dash'){ input.dash = true; btn.classList.add('on'); setTimeout(() => btn.classList.remove('on'), 150); }
+      else if (btn.id === 't-pause') pauseGame();
+      continue;
+    }
+    if (tc.clientX < innerWidth * .42 && !T.joy){
+      T.joy = {id: tc.identifier, x: tc.clientX, y: tc.clientY};
+      joyEl.classList.remove('idle'); joyEl.style.left = tc.clientX + 'px'; joyEl.style.top = tc.clientY + 'px'; joyKnob.style.transform = '';
+    } else if (!T.look) T.look = {id: tc.identifier, x: tc.clientX, y: tc.clientY};
+  }
+}, {passive: false});
+touchEl.addEventListener('touchmove', e => {
+  e.preventDefault();
+  for (const tc of e.changedTouches){
+    if (T.joy && tc.identifier === T.joy.id){
+      let dx = tc.clientX - T.joy.x, dy = tc.clientY - T.joy.y; const l = Math.hypot(dx, dy), mx = 58;
+      if (l > mx){ dx = dx/l*mx; dy = dy/l*mx; }
+      const n = Math.min(1, l / mx), dead = .12, k = n < dead ? 0 : (n - dead) / (1 - dead);
+      input.joyX = l ? dx / Math.max(l, 1) * k : 0; input.joyY = l ? dy / Math.max(l, 1) * k : 0;
+      joyKnob.style.transform = `translate(${dx}px,${dy}px)`;
+    } else if (T.look && tc.identifier === T.look.id){ lookBy(tc.clientX - T.look.x, tc.clientY - T.look.y); T.look.x = tc.clientX; T.look.y = tc.clientY; }
+    else if (T.fire && tc.identifier === T.fire.id){ lookBy(tc.clientX - T.fire.x, tc.clientY - T.fire.y); T.fire.x = tc.clientX; T.fire.y = tc.clientY; }
+  }
+}, {passive: false});
+function touchEnd(e){
+  for (const tc of e.changedTouches){
+    if (T.joy && tc.identifier === T.joy.id){ T.joy = null; input.joyX = input.joyY = 0; joyHome(); }
+    if (T.look && tc.identifier === T.look.id) T.look = null;
+    if (T.fire && tc.identifier === T.fire.id){ T.fire = null; input.firing = false; $('#t-fire').classList.remove('on'); }
+  }
+}
+touchEl.addEventListener('touchend', touchEnd); touchEl.addEventListener('touchcancel', touchEnd);
+addEventListener('touchstart', () => { if (!isCoarse){ isCoarse = true; document.body.classList.add('coarse'); if (mode === 'game') setPlaying(true); } }, {capture: true, passive: true});
+
+/* ---------------- Realfilm-Drehbuch ---------------- */
+$('#btn-shots').onclick = () => { mode = 'shots'; show('#scr-shots'); $('#scr-shots').scrollTop = 0; $('#s-title').textContent = story.title || 'Drehbuch'; if (run.shots) renderShots(); else makeShots(); };
+$('#btn-sback').onclick = () => { mode = 'end'; show('#scr-end'); onStoryChange(); };
+async function makeShots(){
+  const sh = run.shots = {bible: null, chapters: [], done: false};
+  const status = $('#s-status');
+  status.textContent = 'Echo legt fest, wie die Figuren und die Stadt im Film aussehen …';
+  const bp = `${PREMISE}\nDie Geschichte:\n${storySoFar(story.chapters.length)}\n\nAufgabe: Diese Geschichte wird als realistischer Realfilm mit Video-KI gedreht. Lege das Aussehen fest, damit alle Einstellungen zusammenpassen. Schreibe die Beschreibungen auf Englisch, konkret und visuell (Alter, Kleidung, Ausrüstung, Farben, markante Details), ohne Namen von echten Personen oder Marken.\nAntworte NUR mit JSON: {"pulse":"40 bis 60 Wörter","echo":"30 bis 40 Wörter","drones":"30 bis 40 Wörter","city":"40 bis 60 Wörter","look":"Kamera, Licht, Farbgebung, Filmkorn, 25 bis 35 Wörter"}`;
+  try { sh.bible = await askJSON(bp, 'default', 120000); } catch(e){}
+  if (!sh.bible || !sh.bible.pulse) sh.bible = {
+    pulse: 'a lean courier in their late twenties, short dark hair, light stubble, worn charcoal tactical jacket with a faint cyan light strip along the collar, black cargo pants, scuffed boots, compact matte-black rifle, wireless earpiece',
+    echo: 'a sound engineer in her forties, headphones around her neck, grey hoodie, rings on her fingers, lit by mixing-desk lights in a cramped basement studio full of cables',
+    drones: 'matte grey quadcopter combat drones the size of a suitcase, four spinning rotors, a single red sensor eye, small underslung gun, heavy versions twice as large with yellow armor pods',
+    city: 'a rain-damp industrial parking plaza between dense apartment towers, stacked shipping containers, concrete barriers, tall street lamps, neon signs on facades, haze in the air',
+    look: 'shot on anamorphic lenses, 2.39:1, handheld when tense, dusk light mixed with neon, teal and amber grading, subtle film grain, realistic live-action'
+  };
+  renderShots();
+  for (let c = 0; c < story.chapters.length; c++){
+    const ch = story.chapters[c]; if (!ch) continue;
+    status.textContent = `Kapitel ${c + 1} von ${story.chapters.length}: Einstellungen werden geplant …`;
+    const p = `Aussehen (immer so verwenden):\nPULSE: ${sh.bible.pulse}\nECHO: ${sh.bible.echo}\nDrohnen: ${sh.bible.drones}\nOrt: ${sh.bible.city}\nFilmlook: ${sh.bible.look}\nSoundtrack dieses Kapitels: ${STYLES[plan.chapters[c].style].name}, Stimmung ${LOOK[plan.chapters[c].style].mood}.\n\nKapitel ${c + 1} "${ch.title}":\n${ch.text}\n\nAufgabe: Zerlege dieses Kapitel in 8 Filmeinstellungen von je 5 bis 8 Sekunden, die zusammen das Kapitel erzählen. Abwechslung bei Einstellungsgrößen (Totale, Halbnah, Nah, Detail) und Kamerabewegung.\nFür jede Einstellung:\n- "dauer": Sekunden\n- "bild": was man sieht, Deutsch, 1 bis 2 Sätze\n- "prompt": Anweisung für eine Text-zu-Video-KI auf Englisch, 60 bis 90 Wörter: realistic live-action cinematic shot; Motiv, Handlung, Ort, Kamera, Objektiv, Licht, Stimmung. Wenn PULSE, ECHO oder Drohnen vorkommen, schreibe ihre Aussehensbeschreibung jedes Mal vollständig hinein. Kein Text im Bild.\n- "ton": was man hört, Deutsch (Erzählersatz aus dem Kapitel, Funkspruch oder Geräusch)\nAntworte NUR mit JSON: {"shots":[{"dauer":6,"bild":"...","prompt":"...","ton":"..."}]}`;
+    let shots = null;
+    try { const r = await askJSON(p, 'default', 150000); if (r && Array.isArray(r.shots)) shots = r.shots; } catch(e){}
+    if (!shots) shots = sentences(ch.text).slice(0, 8).map((s, i) => ({dauer: 6, bild: s, ton: `Erzähler: ${s}`, prompt: `Realistic live-action cinematic shot, ${i % 2 ? 'medium close-up' : 'wide shot'}. ${sh.bible.pulse}, in ${sh.bible.city}. ${sh.bible.look}.`}));
+    sh.chapters[c] = shots.map(s => ({dauer: +s.dauer || 6, bild: String(s.bild || ''), prompt: String(s.prompt || ''), ton: String(s.ton || '')}));
+    renderShots();
+  }
+  sh.done = true;
+  const n = sh.chapters.reduce((a, c) => a + c.length, 0), secs = sh.chapters.reduce((a, c) => a + c.reduce((x, s) => x + s.dauer, 0), 0);
+  status.textContent = `Fertig: ${n} Einstellungen, zusammen etwa ${fmtTime(secs)} Film.`;
+  $('#btn-saveshots').disabled = false;
+}
+function copyText(text, btn){
+  const done = ok => { btn.textContent = ok ? 'Kopiert' : 'Text markieren und kopieren'; setTimeout(() => btn.textContent = 'Anweisung kopieren', 1800); };
+  try { navigator.clipboard.writeText(text).then(() => done(true), () => done(false)); } catch(e){ done(false); }
+}
+function renderShots(){
+  const list = $('#s-list'), sh = run.shots; list.textContent = '';
+  if (sh.bible){
+    const b = document.createElement('div'); b.className = 'shot';
+    const m = document.createElement('div'); m.className = 'meta'; m.textContent = 'LOOK-BIBEL · in jeder Anweisung verwendet'; b.appendChild(m);
+    [['PULSE', sh.bible.pulse], ['ECHO', sh.bible.echo], ['Drohnen', sh.bible.drones], ['Stadt', sh.bible.city], ['Filmlook', sh.bible.look]].forEach(([k, v]) => { const d = document.createElement('div'); d.className = 'en'; d.textContent = `${k}: ${v}`; b.appendChild(d); });
+    list.appendChild(b);
+  }
+  let nr = 0;
+  sh.chapters.forEach((shots, c) => {
+    if (!shots) return;
+    const h = document.createElement('h2'); h.textContent = `Kapitel ${c + 1}: ${story.chapters[c].title}`; h.style.marginTop = '10px'; list.appendChild(h);
+    shots.forEach(s => {
+      nr++;
+      const card = document.createElement('div'); card.className = 'shot';
+      const meta = document.createElement('div'); meta.className = 'meta'; meta.textContent = `EINSTELLUNG ${nr} · ${s.dauer} s`;
+      const de = document.createElement('div'); de.className = 'de'; de.textContent = s.bild;
+      const ton = document.createElement('div'); ton.className = 'note'; ton.textContent = 'Ton: ' + s.ton;
+      const en = document.createElement('div'); en.className = 'en'; en.textContent = s.prompt;
+      const btn = document.createElement('button'); btn.className = 'ghost'; btn.textContent = 'Anweisung kopieren'; btn.onclick = () => copyText(s.prompt, btn);
+      card.append(meta, de, ton, en, btn); list.appendChild(card);
+    });
+  });
+}
+$('#btn-saveshots').onclick = async () => {
+  const sh = run.shots; if (!sh) return;
+  const out = [`# Drehbuch: ${story.title || story.world.mission}`, '', '## Look-Bibel', '', `- **PULSE:** ${sh.bible.pulse}`, `- **ECHO:** ${sh.bible.echo}`, `- **Drohnen:** ${sh.bible.drones}`, `- **Stadt:** ${sh.bible.city}`, `- **Filmlook:** ${sh.bible.look}`, ''];
+  let nr = 0;
+  sh.chapters.forEach((shots, c) => { out.push(`## Kapitel ${c + 1}: ${story.chapters[c].title}`, '', `Musik: ${STYLES[plan.chapters[c].style].name}`, ''); shots.forEach(s => { nr++; out.push(`### Einstellung ${nr} (${s.dauer} s)`, '', s.bild, '', `Ton: ${s.ton}`, '', '```', s.prompt, '```', ''); }); });
+  try { await saveFile('drehbuch-' + fileName(story.title || 'musify') + '.md', out.join('\n'), 'text/markdown;charset=utf-8'); $('#s-status').textContent = 'Drehbuch gespeichert.'; } catch(e){ $('#s-status').textContent = e && e.code === 'declined' ? 'Speichern abgebrochen.' : 'Speichern hat nicht geklappt.'; }
+};
+
+/* ---------------- Hörfilm: Regie & Wiedergabe ---------------- */
+const filmCanvas = $('#film'), fctx = filmCanvas.getContext('2d');
+const film = {on: false, rec: null, chunks: [], fi: 0, ei: 0, ri: 0, emap: new Map(), cut: -1, mode: 'crane', anchor: null, said: new Set(), subs: [], radioSub: null, ttsSub: null, ttsLines: {}, endAt: 0, useTts: false};
+$('#btn-film').onclick = () => openFilm();
+function openFilm(){
+  mode = 'film'; show('#scr-film'); $('#scr-film').scrollTop = 0;
+  $('#f-title').textContent = story.title || 'Hörfilm';
+  $('#f-status').textContent = 'Bereit.';
+  drawPoster();
+}
+function filmEnd(){ return Math.min(plan.total, run.frames.length ? run.frames[run.frames.length - 1].t + .5 : 0); }
+function drawPoster(){
+  renderer.setSize(1280, 720, false); camera.aspect = 16/9; camera.updateProjectionMatrix();
+  buildWorld(run.seed); applyLook(plan.chapters[0].style);
+  const f = run.frames[Math.floor(run.frames.length * .5)] || run.frames[0];
+  if (f){ camera.position.set(f.p[0] + 14, 8, f.p[1] + 14); camera.lookAt(f.p[0], 1, f.p[1]); followSun(f.p[0], f.p[1]); }
+  gun.visible = false; pulseWorld(.3, .4, 'strophe');
+  renderer.render(scene, camera);
+  compose(0, true);
+}
+function playFilm(record){
+  if (!run || !run.frames.length) return;
+  stopFilm(); ensureAudio();
+  buildWorld(run.seed); applyLook(plan.chapters[0].style); clearFx();
+  film.emap.forEach(m => scene.remove(m)); film.emap.clear();
+  Object.assign(film, {on: true, fi: 0, ei: 0, ri: 0, cut: -1, mode: 'crane', said: new Set(), subs: [], radioSub: null, ttsSub: null, ttsLines: {}, endAt: filmEnd() + 9, lastMi: -1, useTts: !!(tts && $('#f-tts').checked)});
+  avatar.visible = true; gun.visible = false;
+  renderer.setSize(1280, 720, false); camera.aspect = 16/9; camera.updateProjectionMatrix();
+  music.start(plan);
+  film.rec = null;
+  if (record){
+    const types = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4'];
+    const mt = types.find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
+    if (!mt || !filmCanvas.captureStream){ $('#f-status').textContent = 'Dieser Browser kann keine Videos aufnehmen. Abspielen geht trotzdem.'; }
+    else {
+      const stream = filmCanvas.captureStream(30);
+      if (!film.adest){ film.adest = ctx.createMediaStreamDestination(); music.master.connect(film.adest); }
+      film.adest.stream.getAudioTracks().forEach(tr => stream.addTrack(tr));
+      film.chunks = []; film.mime = mt;
+      film.rec = new MediaRecorder(stream, {mimeType: mt, videoBitsPerSecond: 6e6});
+      film.rec.ondataavailable = e => { if (e.data && e.data.size) film.chunks.push(e.data); };
+      film.rec.onstop = saveFilm;
+      film.rec.start(1000);
+    }
+  }
+  $('#f-status').textContent = film.rec ? 'Aufnahme läuft …' : 'Film läuft …';
+}
+function stopFilm(){
+  if (!film.on) return;
+  film.on = false; music.stop(); music.fadeOut(.3);
+  if (tts && film.useTts) try { tts.stop(); } catch(e){}
+  if (film.rec && film.rec.state !== 'inactive') film.rec.stop();
+  avatar.visible = false;
+  film.emap.forEach(m => scene.remove(m)); film.emap.clear(); clearFx();
+  if (!film.rec) $('#f-status').textContent = 'Gestoppt.';
+}
+async function saveFilm(){
+  const blob = new Blob(film.chunks, {type: film.mime}); film.rec = null;
+  const ext = film.mime.includes('mp4') ? 'mp4' : 'webm';
+  if (!downloads && inClaude){ $('#f-status').textContent = 'Aufnahme fertig, aber Speichern ist in dieser Ansicht nicht möglich.'; return; }
+  $('#f-status').textContent = `Aufnahme fertig (${(blob.size/1e6).toFixed(1)} MB). Speichern …`;
+  try { await saveFile(`${fileName(story.title || 'musify-film')}.${ext}`, blob); $('#f-status').textContent = 'Film gespeichert.'; }
+  catch(e){ $('#f-status').textContent = e && e.code === 'declined' ? 'Speichern abgebrochen.' : 'Speichern hat nicht geklappt.'; }
+}
+$('#btn-fplay').onclick = () => playFilm(false);
+$('#btn-frec').onclick = () => playFilm(true);
+$('#btn-fstop').onclick = () => stopFilm();
+$('#btn-fback').onclick = () => { stopFilm(); mode = 'end'; resize(); show('#scr-end'); onStoryChange(); };
+
+const SHOTS = {
+  intro: ['crane', 'orbit'], strophe: ['chase', 'orbit', 'low', 'ego'], aufbau: ['low', 'chase', 'enemy', 'orbit'],
+  drop: ['ego', 'chase', 'enemy', 'low', 'orbit', 'ego'], break: ['crane'], outro: ['crane', 'orbit']
+};
+function frameAt(t){
+  const F = run.frames;
+  while (film.fi < F.length - 2 && F[film.fi + 1].t <= t) film.fi++;
+  const a = F[film.fi], b = F[Math.min(F.length - 1, film.fi + 1)];
+  return {a, b, k: b.t > a.t ? clamp((t - a.t) / (b.t - a.t), 0, 1) : 0};
+}
+function enemyPos(fr, id){ for (let i = 0; i < fr.e.length; i += 5) if (fr.e[i] === id) return [fr.e[i+2], fr.e[i+3], fr.e[i+4]]; return null; }
+function narrate(c, t){
+  const ch = story.chapters[c]; if (!ch || !ch.text) return;
+  const S = sentences(ch.text);
+  if (film.useTts){
+    film.ttsLines = {};
+    const lines = S.map((text, i) => { const id = `f${c}-${i}`; film.ttsLines[id] = text; return {text, voice: 'rounded', language: 'de', id}; });
+    tts.speak(lines).catch(() => {});
+  } else {
+    const chp = plan.chapters[c], span = Math.max(10, (chp.endT - t) - 3), total = S.reduce((a, s) => a + s.length, 0) || 1;
+    let at = t; S.forEach(s => { const d = span * s.length / total; film.subs.push({text: s, t0: at, dur: d}); at += d; });
+  }
+}
+function filmStep(t, dt){
+  const last = run.frames[run.frames.length - 1].t;
+  const {a, b, k} = frameAt(Math.min(t, last));
+  const P = {x: lerp(a.p[0], b.p[0], k), z: lerp(a.p[1], b.p[1], k), yaw: a.p[2] + wrapAng(b.p[2] - a.p[2]) * k, pitch: lerp(a.p[3], b.p[3], k), alive: a.p[5]};
+  const speed = b.t > a.t ? Math.hypot(b.p[0] - a.p[0], b.p[1] - a.p[1]) / (b.t - a.t) : 0;
+  // Drohnen
+  const seen = new Set();
+  for (let i = 0; i < a.e.length; i += 5){
+    const id = a.e[i]; seen.add(id);
+    let m = film.emap.get(id); if (!m){ m = makeDrone(a.e[i+1]); film.emap.set(id, m); }
+    const nb = enemyPos(b, id) || [a.e[i+2], a.e[i+3], a.e[i+4]];
+    const x = lerp(a.e[i+2], nb[0], k), z = lerp(a.e[i+4], nb[2], k);
+    m.position.set(x, lerp(a.e[i+3], nb[1], k), z);
+    animDrone(m, dt, nb[0] - a.e[i+2], nb[2] - a.e[i+4], Math.atan2(-(P.x - x), -(P.z - z)) + Math.PI);
+  }
+  film.emap.forEach((m, id) => { if (!seen.has(id)){ scene.remove(m); film.emap.delete(id); } });
+  hideBolts(); for (let i = 0; i < a.b.length; i += 3) getBolt().position.set(a.b[i], a.b[i+1], a.b[i+2]);
+  // Ereignisse
+  const E = run.events;
+  while (film.ei < E.length && E[film.ei].t <= t){
+    const e = E[film.ei++];
+    if (e.type === 'shot'){ spawnTracer(e.a, e.b); if (e.h) spawnSparks(e.b, e.beat); }
+    if (e.type === 'kill') spawnBoom(e.p, e.k ? 7 : 4);
+    if (e.type === 'fade') spawnBoom(e.p, 2.2);
+    if (e.type === 'death') spawnBoom(e.p, 3);
+    if (e.type === 'drop') spawnRing(e.p);
+  }
+  const R = story.radio;
+  while (film.ri < R.length && R[film.ri].t <= t){ film.radioSub = {text: R[film.ri].text, t0: t}; film.ri++; }
+  // Musik, Licht, Erzähler
+  const mi = musicAt(plan, Math.min(t, plan.total - .01));
+  if (mi.seg.idx !== film.lastMi){ film.lastMi = mi.seg.idx; if (mi.seg.i === 0) applyLook(plan.chapters[mi.ch].style); }
+  plan.chapters.forEach((ch, c) => { const at = ch.startT + (c === 0 ? 7 : 4.5); if (t >= at && t < ch.endT && !film.said.has(c)){ film.said.add(c); narrate(c, t); } });
+  const pulse = t < plan.total ? kickPulse(plan, t) : 0;
+  pulseWorld(pulse, t < plan.total ? mi.energy : .2, mi.name);
+  followSun(P.x, P.z);
+  // Spielfigur
+  avatar.position.set(P.x, 0, P.z); avatar.rotation.y = P.yaw; avatar.visible = !!P.alive;
+  const sw = Math.sin(t * 11) * clamp(speed / 7, 0, 1) * .6;
+  avatar.userData.legs[0].rotation.x = sw; avatar.userData.legs[1].rotation.x = -sw;
+  director(t, P, mi, b);
+  renderer.render(scene, camera);
+  compose(t, false);
+  if (t >= film.endAt){ const rec = film.rec; stopFilm(); $('#f-status').textContent = rec ? 'Aufnahme wird fertiggestellt …' : 'Ende. Nochmal abspielen oder aufnehmen?'; }
+}
+function director(t, P, mi, fr){
+  const seg = mi.seg, ending = t >= filmEnd();
+  const len = seg.name === 'drop' ? 1 : seg.name === 'break' ? seg.bars : 2;
+  const cutId = ending ? 9999 : seg.idx * 100 + Math.floor(mi.bar / len);
+  if (cutId !== film.cut){
+    film.cut = cutId;
+    let list = ending ? ['crane'] : SHOTS[seg.name];
+    if (seg.i === 0 && mi.bar < 2) list = ['crane'];
+    let m = list[Math.floor(hash(cutId + run.seed) * list.length)];
+    if (m === film.mode && list.length > 1) m = list[(list.indexOf(m) + 1) % list.length];
+    film.mode = m;
+    const a = hash(cutId * 7 + 1) * Math.PI * 2;
+    let ax = P.x + Math.cos(a) * 4.5, az = P.z + Math.sin(a) * 4.5;
+    if (inBlock(ax, .5, az)){ ax = P.x - Math.cos(a) * 4.5; az = P.z - Math.sin(a) * 4.5; }
+    film.anchor = {x: ax, z: az, a, t0: t};
+  }
+  const A = film.anchor, el = t - A.t0, fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw);
+  let pos, lk, fov = 50;
+  switch (film.mode){
+    case 'ego':
+      camera.position.set(P.x, 1.6, P.z); camera.rotation.set(P.pitch, P.yaw, 0); avatar.visible = false; camera.fov = 66; camera.updateProjectionMatrix(); return;
+    case 'chase': pos = [P.x - fx*3.6 + fz*.9, 2.1, P.z - fz*3.6 - fx*.9]; lk = [P.x + fx*6, 1.5, P.z + fz*6]; fov = 55; break;
+    case 'orbit': { const ang = A.a + el * .3; pos = [P.x + Math.cos(ang)*7.5, 2.6, P.z + Math.sin(ang)*7.5]; lk = [P.x, 1.3, P.z]; fov = 45; break; }
+    case 'low': pos = [A.x, .3, A.z]; lk = [P.x, 1.5, P.z]; fov = 60; break;
+    case 'enemy': {
+      let best = null, bd = 1e9;
+      for (let i = 0; i < fr.e.length; i += 5){ const d = Math.hypot(fr.e[i+2] - P.x, fr.e[i+4] - P.z); if (d < bd && d > 3){ bd = d; best = [fr.e[i+2], fr.e[i+3], fr.e[i+4]]; } }
+      if (best){ const dx = P.x - best[0], dz = P.z - best[2], dl = Math.hypot(dx, dz) || 1; pos = [best[0] - dx/dl*1.6, best[1] + .5, best[2] - dz/dl*1.6]; lk = [P.x, 1.2, P.z]; fov = 40; }
+      else { pos = [P.x - fx*3.6, 2.1, P.z - fz*3.6]; lk = [P.x + fx*6, 1.5, P.z + fz*6]; }
+      break;
+    }
+    default: { const ang = A.a + el * .07; pos = [P.x + Math.cos(ang)*19, 11 + Math.sin(el*.2)*1.5, P.z + Math.sin(ang)*19]; lk = [P.x, 1, P.z]; fov = 42; }
+  }
+  // leichte Handkamera
+  const hs = film.mode === 'chase' || film.mode === 'low' ? .04 : .015;
+  camera.position.set(pos[0] + Math.sin(t*1.3)*hs, pos[1] + Math.sin(t*1.7)*hs, pos[2] + Math.cos(t*1.1)*hs);
+  camera.lookAt(lk[0], lk[1], lk[2]);
+  camera.fov = fov; camera.updateProjectionMatrix();
+}
+function wrapText(text, maxW){
+  const words = String(text).split(/\s+/), lines = []; let cur = '';
+  for (const w of words){ const tst = cur ? cur + ' ' + w : w; if (fctx.measureText(tst).width > maxW && cur){ lines.push(cur); cur = w; } else cur = tst; }
+  if (cur) lines.push(cur); return lines;
+}
+const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function compose(t, poster){
+  const W = 1280, H = 720, bar = 90;
+  fctx.drawImage(renderer.domElement, 0, 0, W, H);
+  // Vignette + leichtes Korn für den Filmlook
+  const vg = fctx.createRadialGradient(W/2, H/2, H*.35, W/2, H/2, H*.85); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.45)');
+  fctx.fillStyle = vg; fctx.fillRect(0, 0, W, H);
+  fctx.globalAlpha = .05; for (let i = 0; i < 160; i++){ fctx.fillStyle = Math.random() < .5 ? '#fff' : '#000'; fctx.fillRect(Math.random()*W, Math.random()*H, 2, 2); } fctx.globalAlpha = 1;
+  fctx.fillStyle = '#000'; fctx.fillRect(0, 0, W, bar); fctx.fillRect(0, H - bar, W, bar);
+  fctx.textAlign = 'center'; fctx.textBaseline = 'middle';
+  const title = story.title || story.world.mission;
+  const card = (alpha, big, small) => {
+    fctx.globalAlpha = alpha; fctx.fillStyle = 'rgba(0,0,0,.5)'; fctx.fillRect(0, bar, W, H - 2*bar);
+    fctx.fillStyle = '#fff'; fctx.font = 'italic 400 60px "Literata", Georgia, serif'; fctx.fillText(big, W/2, H/2 - 24);
+    if (small){ fctx.fillStyle = cssVar('--cold') || '#38e6ff'; fctx.font = '500 22px "IBM Plex Sans", sans-serif'; wrapText(small, 900).forEach((l, i) => fctx.fillText(l, W/2, H/2 + 34 + i*30)); }
+    fctx.globalAlpha = 1;
+  };
+  if (poster){ card(1, title, story.subtitle); return; }
+  const fade = (x, a, b) => clamp(Math.min((x - a) / .8, (b - x) / .8), 0, 1);
+  if (t < 6.5) card(fade(t, -1, 6.5), title, story.subtitle);
+  plan.chapters.forEach((ch, c) => {
+    const a = ch.startT + (c === 0 ? 6.5 : 0), b = a + 4;
+    if (t > a && t < b && story.chapters[c]) card(fade(t, a, b), `Kapitel ${c + 1}`, story.chapters[c].title);
+  });
+  const fe = filmEnd();
+  if (t > fe + .5){
+    const k = clamp((t - fe - .5) / 1.5, 0, 1);
+    fctx.globalAlpha = k; fctx.fillStyle = 'rgba(0,0,0,.85)'; fctx.fillRect(0, 0, W, H);
+    fctx.fillStyle = '#fff'; fctx.font = 'italic 400 50px "Literata", Georgia, serif'; fctx.fillText(title, W/2, 230);
+    fctx.fillStyle = '#c9c6d6'; fctx.font = '400 22px "IBM Plex Sans", sans-serif'; if (story.subtitle) fctx.fillText(story.subtitle, W/2, 290);
+    fctx.fillStyle = '#a9a6b8'; fctx.font = '500 17px "IBM Plex Mono", monospace';
+    fctx.fillText(`Gespielt: ${run.total.kills} Drohnen · ${run.total.deaths} Zusammenbrüche`, W/2, 420);
+    fctx.fillText(`Musik: Musify (${plan.chapters.map(c => STYLES[c.style].name).join(' / ')})`, W/2, 452);
+    fctx.fillText('Geschichte und Erzähler: Echo (Claude) · Kamera und Schnitt: Musify Regie', W/2, 484);
+    fctx.globalAlpha = 1;
+  }
+  // Funkspruch oben
+  if (film.radioSub && t < film.radioSub.t0 + 6 && t <= fe){
+    fctx.globalAlpha = clamp((film.radioSub.t0 + 6 - t) / .5, 0, 1);
+    fctx.fillStyle = cssVar('--cold') || '#38e6ff'; fctx.font = '500 13px "IBM Plex Mono", monospace'; fctx.fillText('FUNK · ECHO', W/2, 26);
+    fctx.fillStyle = '#ddd'; fctx.font = '400 19px "IBM Plex Sans", sans-serif'; wrapText(film.radioSub.text, 1100).slice(0, 2).forEach((l, i) => fctx.fillText(l, W/2, 52 + i*24));
+    fctx.globalAlpha = 1;
+  }
+  // Erzähler unten
+  let sub = null;
+  if (film.useTts) sub = film.ttsSub;
+  else { film.subs = film.subs.filter(s => t < s.t0 + s.dur); const s = film.subs.find(s => t >= s.t0); sub = s ? s.text : null; }
+  if (sub && t <= fe + .5){
+    fctx.fillStyle = '#fff'; fctx.font = 'italic 400 24px "Literata", Georgia, serif';
+    wrapText(sub, 1120).slice(0, 2).forEach((l, i, arr) => fctx.fillText(l, W/2, H - bar/2 + (i - (arr.length - 1)/2) * 30));
+  }
+}
+
+/* ---------------- Hauptschleife ---------------- */
+function resize(){
+  checkRotate();
+  if (mode === 'film') return;
+  renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize);
+let menuT = 0, prevNow = performance.now();
+function loop(now){
+  requestAnimationFrame(loop);
+  const rdt = Math.min(.05, (now - prevNow) / 1000); prevNow = now;
+  if (mode === 'game'){
+    const t = music.time(); const dt = clamp(t - lastT, 0, .05); lastT = t;
+    updateGame(t, dt); updateFx(dt); if (mode === 'game') renderer.render(scene, camera); return;
+  }
+  if (mode === 'film'){ if (film.on){ filmStep(music.time(), rdt); updateFx(rdt); } return; }
+  if (mode === 'paused' || mode === 'inter') return;
+  menuT += rdt;
+  gun.visible = false;
+  camera.position.set(Math.cos(menuT*.04)*24, 7 + Math.sin(menuT*.1)*1.5, Math.sin(menuT*.04)*24);
+  camera.lookAt(0, 2.5, 0); camera.fov = 55; camera.updateProjectionMatrix();
+  followSun(0, 0); pulseWorld(.4 + .4*Math.sin(menuT*2), .4, 'strophe');
+  updateFx(rdt);
+  renderer.render(scene, camera);
+}
+renderStyles(); buildWorld(42); applyLook('synth'); resize(); requestAnimationFrame(loop);
+</script>
+
+</body></html>
