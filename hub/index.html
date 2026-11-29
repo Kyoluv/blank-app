@@ -1,13 +1,13 @@
-<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Musify Hub</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#080a12"><link rel="apple-touch-icon" href="icon-192.png">
+<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Musify Hub</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#080a12"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Musify">
 <style>
 *{box-sizing:border-box}html,body{margin:0;height:100%;background:#080a12;color:#e6ebf5;font-family:system-ui,sans-serif;overflow:hidden}
-#bar{height:44px;display:flex;align-items:center;gap:6px;padding:0 8px;background:#0e121e;border-bottom:1px solid #232a3d;overflow-x:auto;white-space:nowrap}
+#bar{height:calc(44px + env(safe-area-inset-top,0px));display:flex;align-items:center;gap:6px;padding:env(safe-area-inset-top,0px) max(8px,env(safe-area-inset-right,0px)) 0 max(8px,env(safe-area-inset-left,0px));background:#0e121e;border-bottom:1px solid #232a3d;overflow-x:auto;white-space:nowrap}
 #bar::-webkit-scrollbar{display:none}
 .pill{flex:none;border:0;border-radius:16px;padding:7px 13px;font:700 13px system-ui;color:#b6c0d6;background:#283048}
 .pill.on{color:#fff;box-shadow:0 0 0 2px var(--c) inset;background:#1c2438}
 #home{font-size:17px;padding:5px 11px}
-#fr{position:absolute;top:44px;left:0;right:0;bottom:0;width:100%;height:calc(100% - 44px);border:0;background:#080a12;display:none}
-#tiles{position:absolute;top:44px;left:0;right:0;bottom:0;overflow:auto;padding:16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;align-content:start}
+#fr{position:absolute;top:calc(44px + env(safe-area-inset-top,0px));left:0;right:0;bottom:env(safe-area-inset-bottom,0px);width:100%;height:calc(100% - 44px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));border:0;background:#080a12;display:none}
+#tiles{position:absolute;top:calc(44px + env(safe-area-inset-top,0px));left:0;right:0;bottom:0;overflow:auto;padding:16px max(16px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;align-content:start}
 .tile{border:0;text-align:left;color:#e6ebf5;background:#121828;border-radius:18px;padding:16px;border:2px solid transparent;cursor:pointer;font-family:inherit}
 .tile b{display:block;font-size:18px;margin:6px 0 4px;color:var(--c)}.tile span{font-size:13px;color:#9aa5bb;line-height:1.35}.tile i{font-size:30px;font-style:normal}
 .tile small{display:block;margin-top:8px;font-size:11px;color:#6f7a90}
@@ -42,7 +42,7 @@ function open(id){const a=APPS.find(x=>x.id===id);if(!a){home();return}
 function home(){fr.style.display='none';fr.src='about:blank';fr.dataset.id='';tiles.style.display='grid';bar.querySelectorAll('.pill').forEach(p=>p.classList.toggle('on',p.dataset.id==='home'));history.replaceState(null,'','#')}
 const rl=document.createElement('button');rl.className='pill';rl.textContent='🔄';rl.title='Neu laden';rl.onclick=async()=>{try{const rs=await navigator.serviceWorker.getRegistrations();for(const r of rs)await r.unregister();const ks=await caches.keys();for(const k of ks)await caches.delete(k)}catch(e){}location.reload()};
 const h=document.createElement('button');h.className='pill on';h.id='home';h.dataset.id='home';h.textContent='⌂';h.style.setProperty('--c','#00e5ff');h.onclick=home;bar.appendChild(h);bar.appendChild(rl);
-tiles.innerHTML='<h1>Musify Hub</h1><p class="s">Tippe eine App an. Die Leiste oben bleibt, damit du jederzeit wechseln kannst.</p>';
+tiles.innerHTML='<h1>Musify Hub</h1><p class="s">Tippe eine App an. Die Leiste oben bleibt, damit du jederzeit wechseln kannst. Auf dem iPhone: in Safari Teilen → „Zum Home-Bildschirm“.</p>';
 APPS.forEach(a=>{const b=document.createElement('button');b.className='pill';b.dataset.id=a.id;b.textContent=a.e+' '+a.n;b.style.setProperty('--c',a.c);b.onclick=()=>open(a.id);bar.appendChild(b);
  const t=document.createElement('button');t.className='tile';t.style.setProperty('--c',a.c);t.innerHTML='<i>'+a.e+'</i><b>'+a.n+'</b><span>'+a.d+'</span><small>'+a.t+'</small>';t.onclick=()=>open(a.id);tiles.appendChild(t)});
 const hh=location.hash.slice(1);if(hh&&APPS.find(x=>x.id===hh))open(hh);
