@@ -222,6 +222,28 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;heigh
 </style>
 </head>
 <body>
+<style id="knoepfe-3d">
+/* v146: 3D-Knöpfe. Normale Knöpfe stehen hervor, eingeschaltete sind eingedrückt. */
+button:not(#tabs button):not(.info):not(.slot-mini){
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.16), inset 0 -3px 0 rgba(0,0,0,.30), 0 4px 0 rgba(0,0,0,.50), 0 7px 12px rgba(0,0,0,.35) !important;
+  border-top-color: rgba(255,255,255,.18) !important;
+  transform: translateY(0);
+  transition: transform .07s ease, box-shadow .07s ease, background .15s, border-color .15s !important;
+  position: relative;
+}
+button:not(#tabs button):not(.info):active{
+  transform: translateY(3px) !important;
+  box-shadow: inset 0 3px 6px rgba(0,0,0,.45), inset 0 -1px 0 rgba(255,255,255,.08), 0 1px 0 rgba(0,0,0,.5) !important;
+}
+button.active, button.active-pink, button.active-gold, button.active-purple, button.active-sunset, button.on:not(#tabs button){
+  transform: translateY(3px) !important;
+  box-shadow: inset 0 3px 7px rgba(0,0,0,.5), inset 0 0 0 1px rgba(255,255,255,.06), 0 1px 0 rgba(0,0,0,.5), 0 0 14px -2px currentColor !important;
+}
+button:disabled{ box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 2px 0 rgba(0,0,0,.4) !important; }
+#btn-hub{ box-shadow: inset 0 2px 0 rgba(255,255,255,.35), inset 0 -3px 0 rgba(0,0,0,.25), 0 4px 0 rgba(0,0,0,.5), 0 7px 12px rgba(0,0,0,.35); transition: transform .07s, box-shadow .07s; }
+#btn-hub:active{ transform: translateY(3px); box-shadow: inset 0 3px 6px rgba(0,0,0,.4), 0 1px 0 rgba(0,0,0,.5); }
+@media (prefers-reduced-motion: reduce){ button{ transition: none !important; } }
+</style>
 <div id="vsb"><i></i></div>
 
 <div id="sticky">
@@ -235,7 +257,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;heigh
   </div>
   <div class="viz" id="viz"></div>
 </header>
-<div id="topbar" style="display:flex;gap:8px;align-items:center;margin:0 0 6px;"><a id="btn-hub" href="hub/" style="flex:1;padding:8px;border-radius:12px;font-weight:700;font-size:.85rem;text-align:center;text-decoration:none;color:#04121a;background:var(--accent);">🧭 Alle Apps (Hub)</a><script>if (window.top !== window.self) document.getElementById('btn-hub').style.display = 'none';</script><button id="btn-reload" style="flex:1;padding:8px;border-radius:12px;font-weight:700;font-size:.85rem;">🔄 Neueste Version laden</button><span style="font-size:.7rem;color:var(--muted);white-space:nowrap;">Version 145</span></div>
+<div id="topbar" style="display:flex;gap:8px;align-items:center;margin:0 0 6px;"><a id="btn-hub" href="hub/" style="flex:1;padding:8px;border-radius:12px;font-weight:700;font-size:.85rem;text-align:center;text-decoration:none;color:#04121a;background:var(--accent);">🧭 Alle Apps (Hub)</a><script>if (window.top !== window.self) document.getElementById('btn-hub').style.display = 'none';</script><button id="btn-reload" style="flex:1;padding:8px;border-radius:12px;font-weight:700;font-size:.85rem;">🔄 Neueste Version laden</button><span style="font-size:.7rem;color:var(--muted);white-space:nowrap;">Version 146</span></div>
 <div class="tr">
   <button id="btn-play" class="play-btn">▶ PLAY</button>
   <button id="btn-newhit">🎲 Shuffle</button>
