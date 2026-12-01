@@ -148,6 +148,10 @@ p{margin:0;line-height:1.55;color:var(--mut);max-width:62ch}
 #mult.m2{color:var(--cold)} #mult.m3{color:var(--warn)} #mult.m4{color:var(--hot);font-size:28px;text-shadow:0 0 14px var(--hot)}
 #energy{width:70px;height:4px;border-radius:2px;background:rgba(255,255,255,.2);overflow:hidden}
 #energy i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--cold),var(--hot))}
+#bossbar{position:absolute;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 74px);width:min(360px,calc(100vw - 40px));text-align:center;font-family:var(--f-display);font-size:12px;letter-spacing:.18em;color:var(--hot);display:none;pointer-events:none}
+#bossbar.on{display:block}
+#bossbar span{display:block;height:8px;margin-top:4px;border:1px solid var(--hot);border-radius:5px;overflow:hidden;background:rgba(0,0,0,.5)}
+#bossbar i{display:block;height:100%;width:100%;background:var(--hot);transition:width .12s}
 #judge{position:absolute;left:50%;top:calc(50% - 64px);transform:translateX(-50%);font-family:var(--f-display);font-weight:700;font-size:20px;letter-spacing:.1em;opacity:0;transition:opacity .15s;text-shadow:0 1px 4px #000}
 #judge.p{color:var(--hot)} #judge.g{color:var(--cold)} #judge.m{color:#9aa0b0;font-size:15px} #judge.x{color:var(--warn);font-size:30px}
 #hint{position:absolute;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 120px);width:min(520px,calc(100vw - 32px));background:var(--panel);border:1px solid var(--hot);border-radius:12px;padding:12px 14px;font-family:var(--f-body);font-size:16px;line-height:1.45;opacity:0;transition:opacity .3s}
@@ -205,6 +209,7 @@ body.lefty #t-pause{right:auto;left:max(12px,env(safe-area-inset-left,0px));top:
   <div id="ring"></div><div id="cross"></div><div id="hitm">×</div>
   <div id="nav" hidden><i id="nav-arrow">▲</i><span id="nav-txt"></span></div>
   <div id="multbox"><div id="mult">×1</div><div id="energy"><i></i></div></div>
+  <div id="bossbar"><b>DROP-WÄCHTER</b><span><i></i></span></div>
   <div id="judge"></div>
   <div id="beatbar"><i></i><i></i><i></i><i></i><b></b></div>
   <div id="hint"></div>
@@ -1468,7 +1473,7 @@ const DG = {
   pod: new THREE.BoxGeometry(.26, .2, .62), cap: new THREE.BoxGeometry(.5, .12, .42), skid: new THREE.BoxGeometry(.04, .04, .8)
 };
 function makeDrone(type){
-  const g = new THREE.Group(), inner = new THREE.Group(); g.add(inner); inner.scale.setScalar(type ? 2 : 1.1);
+  const g = new THREE.Group(), inner = new THREE.Group(); g.add(inner); inner.scale.setScalar(type === 2 ? 3.4 : type ? 2 : 1.1);
   const body = new THREE.Mesh(DG.body, MAT.metal); body.scale.set(1, .48, 1.3); body.castShadow = true; inner.add(body);
   const cap = new THREE.Mesh(DG.cap, MAT.dark); cap.position.y = .17; inner.add(cap);
   [Math.PI/4, -Math.PI/4].forEach(r => { const a = new THREE.Mesh(DG.arm, MAT.dark); a.rotation.y = r; a.castShadow = true; inner.add(a); });
@@ -1857,6 +1862,7 @@ let plan = null, run = null, styleKey = 'setlist';
 const player = {x:0, z:0, yaw:0, pitch:0, hp:100, alive:true, dashT:0, dashCd:0, inv:0, respawn:0, bob:0};
 let enemies = [], bolts = [], nextId = 1;
 const input = {keys:{}, lookX:0, lookY:0, joyX:0, joyY:0, firing:false, fireHeld:0, dash:false};
+let bossSeen = {};
 let lastT = 0, recT = -1, lastBeatIdx = -1, lastEighth = -1, lastSegIdx = -1, shake = 0, spawnCd = 0, fireCd = 0, combo = 0, bestCombo = 0, recoil = 0, flashT = 0, interShown = {};
 let isCoarse = matchMedia('(pointer:coarse)').matches;
 if (isCoarse) document.body.classList.add('coarse');
@@ -1978,6 +1984,7 @@ function chapterFacts(c){
   return [
     `Zerstörte Drohnen: ${kills.length}` + (kills.length ? ` (${Object.entries(bySec).map(([l, n]) => `${n} ${l}`).join(', ')})` : ''),
     `Davon schwere Kampfdrohnen: ${kills.filter(k => k.k).length}`,
+    E.some(e => e.type === 'bossspawn') ? (E.some(e => e.type === 'bossdown') ? 'Der riesige Drop-Wächter, der mit dem Drop erschien, wurde im Takt zerstört' : 'Ein riesiger Drop-Wächter erschien mit dem Drop und wurde nicht besiegt') : 'Kein Drop-Wächter in diesem Kapitel',
     deaths.length ? `PULSE ist ${deaths.length} Mal zusammengebrochen und wurde von ECHO zurückgeholt: ${deaths.join(', ')}` : 'PULSE ist nie zusammengebrochen',
     `Verletzungen: ${dmg}`,
     `Treffsicherheit ${acc} %, Spielweise: ${playStyle(s)}`,
@@ -2206,6 +2213,7 @@ function updateHud(t, mi, dt, locked){
   $('#tlm').style.left = (clamp((t - chp.startT) / (chp.endT - chp.startT), 0, 1) * 100) + '%';
   $('#h-kills').textContent = run.total.kills;
   $('#combo').textContent = combo >= 3 ? `Serie ${combo}` : '';
+  { const bo = enemies.find(e => e.type === 2), bb = $('#bossbar'); bb.classList.toggle('on', !!bo); if (bo) bb.querySelector('i').style.width = Math.max(0, bo.hp / bo.maxhp * 100) + '%'; }
   $('#h-hp').textContent = Math.round(player.hp);
   const hpI = $('#hpb i'); hpI.style.width = player.hp + '%'; hpI.style.background = player.hp < 30 ? 'var(--hot)' : 'var(--ok)';
   const bi = beatInfo(plan, t), ring = $('#ring');
@@ -2278,7 +2286,7 @@ function startRun(){
   setupCity(plan, seed); applyLook(plan.chapters[0].style); autoPath = []; autoT = -99;
   Object.assign(player, {x: 0, z: 0, yaw: 0, pitch: 0, hp: 100, alive: true, dashT: 0, dashCd: 0, inv: 0, respawn: 0, energy: 0, mult: 1, bestMult: 1}); setWeapon(player.weapon || 'gewehr', true);
   enemies.forEach(e => scene.remove(e.mesh)); enemies = []; bolts = []; clearFx();
-  nextId = 1; combo = 0; bestCombo = 0; recT = -1; lastBeatIdx = -1; lastEighth = -1; lastSegIdx = -1; spawnCd = 1; interShown = {}; hudSecKey = '';
+  nextId = 1; combo = 0; bestCombo = 0; recT = -1; lastBeatIdx = -1; lastEighth = -1; lastSegIdx = -1; spawnCd = 1; interShown = {}; bossSeen = {}; hudSecKey = '';
   story.triggers = [];
   plan.chapters.forEach((ch, c) => {
     const br = plan.segs.find(s => s.ch === c && (s.name === 'break' || s.name === 'bridge'));
@@ -2296,7 +2304,8 @@ function spawnEnemy(type){
     ok = !collidersAround(x, z, 3).some(b => b.maxy > 3 && x > b.minx - 1.5 && x < b.maxx + 1.5 && z > b.minz - 1.5 && z < b.maxz + 1.5);
   }
   if (!ok) return;
-  enemies.push({id: nextId++, type, x, z, y: 16, hp: type ? 9 : 2, cd: 1 + Math.random(), ph: Math.random()*6.28, side: Math.random() < .5 ? -1 : 1, mesh: makeDrone(type), vx: 0, vz: 0, lane: (Math.random() - .5) * 9, hold: 10 + Math.random() * 12});
+  const hp0 = type === 2 ? 26 + 8 * curCh() : type ? 9 : 2;
+  enemies.push({id: nextId++, type, x, z, y: 16, hp: hp0, maxhp: hp0, cd: 1 + Math.random(), ph: Math.random()*6.28, side: Math.random() < .5 ? -1 : 1, mesh: makeDrone(type), vx: 0, vz: 0, lane: (Math.random() - .5) * 9, hold: 10 + Math.random() * 12});
 }
 function removeEnemy(e){ scene.remove(e.mesh); enemies.splice(enemies.indexOf(e), 1); }
 const eye = () => [player.x, 1.6, player.z];
@@ -2322,7 +2331,7 @@ function fire(t, auto){
   let best = 90, hitE = null;
   for (const b of collidersAround(o[0] + d[0] * 45, o[2] + d[2] * 45, 48)){ const tt = rayBox(o, d, b); if (tt != null && tt < best) best = tt; }
   if (d[1] < -.001){ const tg = -o[1] / d[1]; if (tg < best) best = tg; }
-  for (const e of enemies){ const tt = raySphere(o, d, [e.x, e.y, e.z], e.type ? 1.5 : .8); if (tt != null && tt < best){ best = tt; hitE = e; } }
+  for (const e of enemies){ const tt = raySphere(o, d, [e.x, e.y, e.z], e.type === 2 ? 2.7 : e.type ? 1.5 : .8); if (tt != null && tt < best){ best = tt; hitE = e; } }
   const end = [o[0] + d[0]*best, o[1] + d[1]*best, o[2] + d[2]*best];
   const J = auto ? {on: false, perfect: false} : judge(t), onBeat = J.on;
   if (music) music.shot(player.weapon || 'gewehr', auto ? undefined : onBeat);
@@ -2339,13 +2348,20 @@ function fire(t, auto){
     spawnSparks(end, onBeat);
     if (hitE.hp <= 0){
       s.kills++; run.total.kills++;
-      spawnBoom([hitE.x, hitE.y, hitE.z], hitE.type ? 7 : 4);
+      spawnBoom([hitE.x, hitE.y, hitE.z], hitE.type === 2 ? 13 : hitE.type ? 7 : 4);
+      if (hitE.type === 2) bossDown(t);
       ev('kill', {p: [+hitE.x.toFixed(2), +hitE.y.toFixed(2), +hitE.z.toFixed(2)], k: hitE.type, beat: onBeat ? 1 : 0});
       if (music && ctx && ctx.state === 'running') music.stinger(ctx.currentTime);
       vibrate([12, 30, 18]); shake = Math.max(shake, .12);
       removeEnemy(hitE);
     }
   } else if (best < 89) spawnSparks(end, false);
+}
+function bossDown(t){
+  addEnergy(60, t); player.hp = Math.min(100, player.hp + 30);
+  banner('DROP GESICHERT', 'Energie voll, Leben +30'); bannerT = 1.6; shake = Math.max(shake, .6);
+  const s = run.stats[musicAt(plan, t).ch]; s.boss = (s.boss || 0) + 1; run.total.boss = (run.total.boss || 0) + 1;
+  ev('bossdown', {c: musicAt(plan, t).ch}); vibrate([30, 40, 30, 40, 60]);
 }
 function addEnergy(d, t){
   player.energy = clamp(player.energy + d, 0, 100);
@@ -2381,7 +2397,8 @@ function onSection(mi){
     banner('DROP'); shake = .7; spawnRing([player.x, 0, player.z]);
     for (const e of enemies){ const dx = e.x - player.x, dz = e.z - player.z, dd = Math.hypot(dx, dz) || 1; if (dd < 12){ e.x += dx/dd*6; e.z += dz/dd*6; e.hp -= 1; } }
     ev('drop', {p: [+player.x.toFixed(2), 0, +player.z.toFixed(2)]});
-    if (enemies.filter(e => e.type).length < 1) for (let i = 0; i < 1 + seg.ch; i++) spawnEnemy(1);
+    if (enemies.filter(e => e.type === 1).length < 1) for (let i = 0; i < 1 + seg.ch; i++) spawnEnemy(1);
+    if (!bossSeen[seg.ch]){ bossSeen[seg.ch] = 1; spawnEnemy(2); setTimeout(() => { if (mode === 'game') banner('DROP-WÄCHTER', 'Triff ihn im Takt, dann gehört der Drop dir'); }, 900); ev('bossspawn', {c: seg.ch}); }
   }
   if (seg.name === 'break'){
     banner('BREAK', 'Atempause');
@@ -2485,15 +2502,15 @@ function updateGame(t, dt){
     let vx = tx / tl, vz = tz / tl;
     if (tl < 1.5){ vx = -rd[1] * e.side * .4; vz = rd[0] * e.side * .4; if (Math.random() < .01) e.side *= -1; }
     e.vx = lerp(e.vx, vx * spd, .08); e.vz = lerp(e.vz, vz * spd, .08);
-    e.x += e.vx * dt; e.z += e.vz * dt; pushOut(e, e.type ? 1.8 : .9, e.y);
-    const hy = e.type ? 2.6 + Math.sin(t*1.5 + e.ph)*.15 : 2.8 + Math.sin(t*1.7 + e.ph)*.6;
+    e.x += e.vx * dt; e.z += e.vz * dt; pushOut(e, e.type === 2 ? 3.4 : e.type ? 1.8 : .9, e.y);
+    const hy = e.type === 2 ? 4.6 + Math.sin(t*1.2 + e.ph)*.25 : e.type ? 2.6 + Math.sin(t*1.5 + e.ph)*.15 : 2.8 + Math.sin(t*1.7 + e.ph)*.6;
     e.y = e.y > hy ? Math.max(hy, e.y - dt * 4) : hy;
     e.cd -= dt;
     if (fireBeat && !e.charging && e.cd <= 0 && player.alive && dd < 32 && e.y < 6 && Math.random() < .12 + mi.energy * .25 && losClear([e.x, e.y, e.z], [player.x, 1.4, player.z])){ e.charging = true; }
     else if (fireBeat && e.charging){
-      e.charging = false; e.cd = e.type ? 1.6 : 2.2;
+      e.charging = false; e.cd = e.type === 2 ? 1.25 : e.type ? 1.6 : 2.2;
       const tx = player.x - e.x, ty = 1.3 - e.y, tz = player.z - e.z, tl = Math.hypot(tx, ty, tz) || 1;
-      (e.type ? [-.2, 0, .2] : [0]).forEach(a => { const ca = Math.cos(a), sa = Math.sin(a); bolts.push({x: e.x, y: e.y - .2, z: e.z, vx: (tx*ca - tz*sa)/tl*12, vy: ty/tl*12, vz: (tx*sa + tz*ca)/tl*12, life: 4, mesh: getBolt()}); });
+      (e.type === 2 ? [-.42, -.21, 0, .21, .42] : e.type ? [-.2, 0, .2] : [0]).forEach(a => { const ca = Math.cos(a), sa = Math.sin(a); bolts.push({x: e.x, y: e.y - .2, z: e.z, vx: (tx*ca - tz*sa)/tl*12, vy: ty/tl*12, vz: (tx*sa + tz*ca)/tl*12, life: 4, mesh: getBolt()}); });
     }
     e.mesh.position.set(e.x, e.y, e.z);
     animDrone(e.mesh, dt, e.vx, e.vz, Math.atan2(-dx, -dz) + Math.PI);
