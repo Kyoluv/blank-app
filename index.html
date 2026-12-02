@@ -270,7 +270,7 @@ button:disabled{ box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 2px 0 rgba(0
   </div>
   <div class="viz" id="viz"></div>
 </header>
-<div id="topbar" style="display:flex;gap:8px;align-items:center;margin:0 0 6px;"><a id="btn-hub" href="hub/" style="flex:1;padding:8px;border-radius:12px;font-weight:700;font-size:.85rem;text-align:center;text-decoration:none;color:#04121a;background:var(--accent);">🧭 Alle Apps (Hub)</a><script>if (window.top !== window.self) document.getElementById('btn-hub').style.display = 'none';</script><button id="btn-reload" style="flex:1;padding:8px;border-radius:12px;font-weight:700;font-size:.85rem;">🔄 Neueste Version laden</button><span style="font-size:.7rem;color:var(--muted);white-space:nowrap;">Version 150</span></div>
+<div id="topbar" style="display:flex;gap:8px;align-items:center;margin:0 0 6px;"><a id="btn-hub" href="hub/" style="flex:1;padding:8px;border-radius:12px;font-weight:700;font-size:.85rem;text-align:center;text-decoration:none;color:#04121a;background:var(--accent);">🧭 Alle Apps (Hub)</a><script>if (window.top !== window.self) document.getElementById('btn-hub').style.display = 'none';</script><button id="btn-reload" style="flex:1;padding:8px;border-radius:12px;font-weight:700;font-size:.85rem;">🔄 Neueste Version laden</button><span style="font-size:.7rem;color:var(--muted);white-space:nowrap;">Version 151</span></div>
 <div class="tr">
   <button id="btn-play" class="play-btn">▶ PLAY</button>
   <button id="btn-newhit">🎲 Shuffle</button>
@@ -1463,7 +1463,7 @@ let songT0 = 0, voiceSrc = null;
 let ctx = null, chain = null, analyser = null, timer = null, nextT = 0, stepN = 0, vizRAF = 0, wakeLock = null;
 function initAudio() {
   if (!ctx) {
-    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    ctx = new (window.AudioContext || window.webkitAudioContext)(window.__eco ? { latencyHint: 'playback' } : {});
     (function trackSrc(c) { const live = c.__live = new Set(); ['createOscillator', 'createBufferSource'].forEach(k => { const o = c[k].bind(c); c[k] = function () { const n = o(); if (st.playing) { live.add(n); n.addEventListener('ended', () => live.delete(n)); } return n; }; }); })(ctx);
     chain = buildChain(ctx);
     analyser = ctx.createAnalyser(); analyser.fftSize = 64;
@@ -1488,7 +1488,7 @@ function applyChainSettings() {
 }
 function tick() {
   const dur = 60 / st.bpm / 4;
-  while (nextT < ctx.currentTime + 0.25) {
+  while (nextT < ctx.currentTime + (window.__LA || 0.25)) {
     if (st.songMode && stepN >= SONG_BARS * 16) {
       if (!st.songDone) { st.songDone = true; setTimeout(() => { if (st.playing && st.songDone) stop(); }, Math.max(0, nextT - ctx.currentTime + 2.5) * 1000); }
       return;
@@ -1537,6 +1537,7 @@ function vizLoop() {
   cancelAnimationFrame(vizRAF);
   const data = new Uint8Array(analyser.frequencyBinCount);
   (function frame() {
+    if (window.__eco && (window.__fr = (window.__fr || 0) + 1) % 4) { if (st.playing) vizRAF = requestAnimationFrame(frame); return; }
     analyser.getByteFrequencyData(data);
     vizBars.forEach((b, i) => { b.style.height = (st.playing ? 4 + (data[i + 1] / 255) * 20 : 6) + 'px'; });
     if (st.playing) { const dur0 = 60 / st.bpm / 4, cs = ((Math.floor(stepN - (nextT - ctx.currentTime) / dur0) % 16) + 16) % 16; if (cs !== bePrev) { const cells = document.querySelectorAll('.be-c, .rl-c'); cells.forEach(c => c.classList.toggle('ph', +c.dataset.i === cs)); bePrev = cs; } }
@@ -5287,6 +5288,26 @@ try { if (!STYLES[st.style]) setStyle('dance'); } catch (e) {}
     bdMsg('Alles an: Zufalls-Genre, Endlos-Modus und Neigen. Klatschen und Kamera schaltest du selbst zu.');
   });
   setInterval(now, 2000); now();
+})();
+
+/* ---------- v151: Sparmodus gegen Knacksen/Abbrüche ---------- */
+(function eco() {
+  let mode = lsGet('musify-eco') || 'auto', hits = [], last = 0, on = false;
+  const css = document.createElement('style'); css.textContent = 'body.eco *{animation:none !important;transition:none !important;box-shadow:none !important;backdrop-filter:none !important} #ecobtn{min-height:38px;padding:0 12px;font-size:.8rem;margin-top:8px;width:100%} #econote{position:fixed;left:50%;transform:translateX(-50%);bottom:150px;background:#10261a;color:#9ff3b8;border:1px solid #2c7a4b;border-radius:12px;padding:8px 14px;font-size:.8rem;z-index:99999;max-width:90vw}';
+  document.head.appendChild(css);
+  function apply(v, why) {
+    on = v; window.__eco = v; window.__LA = v ? 0.7 : 0.25; document.body.classList.toggle('eco', v);
+    ['bd-cam', 'bd-clap'].forEach(id => { const b = document.getElementById(id); if (v && b && b.classList.contains('sel')) b.click(); });
+    paint(); if (v && why) { const n = document.createElement('div'); n.id = 'econote'; n.textContent = why; document.body.appendChild(n); setTimeout(() => n.remove(), 7000); }
+  }
+  const _tick = tick;
+  tick = function () { const t = performance.now(); if (last && t - last > 160 && st.playing) { hits.push(t); hits = hits.filter(h => t - h < 12000); if (mode === 'auto' && !on && hits.length >= 3) apply(true, '🐢 Dein Gerät kommt nicht mit. Sparmodus ist jetzt an: weniger Animation, größerer Puffer. Wirkt voll beim nächsten PLAY.'); } else if (ctx && st.playing && ctx.currentTime > nextT + 0.02 && mode === 'auto' && !on) { hits.push(t); if (hits.length >= 3) apply(true, '🐢 Aussetzer erkannt. Sparmodus ist jetzt an.'); } last = t; _tick(); };
+  const btn = document.createElement('button'); btn.id = 'ecobtn';
+  function paint() { btn.textContent = mode === 'auto' ? '🐢 Sparmodus: automatisch' + (on ? ' (aktiv)' : '') : mode === 'on' ? '🐢 Sparmodus: immer an' : '🐢 Sparmodus: aus'; }
+  btn.addEventListener('click', () => { mode = mode === 'auto' ? 'on' : mode === 'on' ? 'off' : 'auto'; lsSet('musify-eco', mode); hits = []; apply(mode === 'on', mode === 'on' ? 'Sparmodus an. Drück STOP und dann PLAY, damit der große Puffer wirkt.' : ''); });
+  const pop = document.getElementById('pop'); if (pop) pop.appendChild(btn);
+  window.__ecoSet = m => { mode = m; apply(m === 'on'); };
+  apply(mode === 'on');
 })();
 
 </script>
