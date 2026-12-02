@@ -187,6 +187,22 @@ body.lefty #t-pause{right:auto;left:max(12px,env(safe-area-inset-left,0px));top:
 .film-bar button{flex:0 1 auto}
 .toggle{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--mut)}
 .toggle input{width:22px;height:22px;accent-color:var(--hot)}
+/* v: Layout-Verbesserungen */
+body.light .screen{--ink:#f2f1f7;--panel:rgba(255,255,255,.95);--paper:#ffffff;--line:#cdcade;--text:#17161d;--mut:#585570;color:var(--text);background:linear-gradient(180deg,rgba(240,239,247,.8),rgba(240,239,247,.97) 55%)}
+body.light .screen .ghost{color:var(--text);border-color:var(--line)}
+body.bigtext .screen{zoom:1.16}
+body.bigtext #banner,body.bigtext #judge,body.bigtext #radio{zoom:1.2}
+#hud #insts,#hud #h-sec,#hud #combo,#hud .hud-tr{transition:opacity .6s}
+body.idlehud #hud #insts,body.idlehud #hud #h-sec,body.idlehud #hud #combo,body.idlehud #hud .hud-tr,body.idlehud #tl{opacity:.12}
+@media (min-width:860px) and (orientation:landscape){
+  #scr-pause{justify-content:flex-end;background:linear-gradient(90deg,rgba(8,8,12,0) 30%,rgba(8,8,12,.9) 58%)}
+  #scr-pause > .box{width:min(480px,44vw);max-width:none}
+  body.light #scr-pause{background:linear-gradient(90deg,rgba(240,239,247,0) 30%,rgba(240,239,247,.95) 58%)}
+}
+#editlay{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.55);touch-action:none}
+#editlay .eg{position:absolute;display:flex;align-items:center;justify-content:center;border:2px dashed var(--cold);background:rgba(56,230,255,.18);color:#fff;font-family:var(--f-display);font-weight:700;border-radius:14px;touch-action:none;user-select:none;-webkit-user-select:none}
+#editlay .eg.round{border-radius:50%}
+#editlay .bar{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 14px);transform:translateX(-50%);display:flex;gap:8px;align-items:center;background:var(--panel);padding:10px 14px;border-radius:14px;border:1px solid var(--line);color:#fff;font-size:14px;max-width:calc(100vw - 24px)}
 @media (prefers-reduced-motion:reduce){#radio{transition:none}.writing::after{animation:none}}
 </style>
 
@@ -1919,7 +1935,7 @@ let lastT = 0, recT = -1, lastBeatIdx = -1, lastEighth = -1, lastSegIdx = -1, sh
 let isCoarse = matchMedia('(pointer:coarse)').matches;
 if (isCoarse) document.body.classList.add('coarse');
 function loadSettings(){ try { return JSON.parse(localStorage.getItem('musify-shooter-settings') || '{}'); } catch(e){ return {}; } }
-const settings = Object.assign({sens: 1, autofire: isCoarse, assist: isCoarse, autorun: isCoarse, tapfire: isCoarse, vibrate: isCoarse, post: true, lat: 0, help: isCoarse, beatbuzz: false, lefty: false, btnsize: 1, quality: 'auto'}, loadSettings());
+const settings = Object.assign({sens: 1, autofire: isCoarse, assist: isCoarse, autorun: isCoarse, tapfire: isCoarse, vibrate: isCoarse, post: true, lat: 0, help: isCoarse, beatbuzz: false, lefty: false, btnsize: 1, quality: 'auto', minihud: isCoarse, light: false, bigtext: false, pos: {}}, loadSettings());
 Q.chg = performance.now() + 7000; applyQuality();
 function saveSettings(){ try { localStorage.setItem('musify-shooter-settings', JSON.stringify(settings)); } catch(e){} }
 const setCards = [];
@@ -1948,13 +1964,17 @@ function buildSettings(el, p){
   const qsel = document.createElement('select'); qsel.id = p + '-q'; qsel.className = 'sel';
   [['auto', 'Automatisch'], ['hoch', 'Hoch'], ['mittel', 'Mittel'], ['niedrig', 'Niedrig']].forEach(([v, n]) => { const o = document.createElement('option'); o.value = v; o.textContent = n; qsel.appendChild(o); }); qsel.value = settings.quality || 'auto';
   add('Grafik', 'Automatisch senkt die Qualität, wenn es ruckelt. Niedrig = ohne Schatten und Kino-Filter', qsel);
+  const mh = chk('-mh', settings.minihud), lt = chk('-lt', settings.light), bt = chk('-bt', settings.bigtext);
+  add('Mini-Anzeige', 'Blendet Nebensächliches aus, wenn gerade nichts passiert', mh);
+  add('Helles Menü', 'Menüs und Pause hell statt dunkel', lt);
+  add('Große Schrift', 'Menüs und Texte größer', bt);
   add('Linkshänder', 'Joystick rechts, Feuer und Waffen links', lefty);
   add('Knopfgröße', 'Feuer-, Dash- und Waffenknöpfe', bsz);
-  const all = [sens, auto, assist, run_, tap, vib, post, help, buzz, lat, lefty, bsz, qsel];
+  const all = [sens, auto, assist, run_, tap, vib, post, help, buzz, lat, lefty, bsz, qsel, mh, lt, bt];
   const showLat = () => { latV.textContent = `Ausgleich: ${settings.lat > 0 ? '+' : ''}${settings.lat} ms`; };
-  const sync = () => { settings.sens = +sens.value; settings.autofire = auto.checked; settings.assist = assist.checked; settings.autorun = run_.checked; settings.tapfire = tap.checked; settings.vibrate = vib.checked; settings.post = post.checked; settings.help = help.checked; settings.beatbuzz = buzz.checked; settings.lat = +lat.value; settings.lefty = lefty.checked; settings.btnsize = +bsz.value; settings.quality = qsel.value; applyQuality(); saveSettings(); applyUiSettings(); showLat(); if (typeof applyPost === 'function') applyPost(); setCards.forEach(c => c !== api && c.refresh()); };
+  const sync = () => { settings.sens = +sens.value; settings.autofire = auto.checked; settings.assist = assist.checked; settings.autorun = run_.checked; settings.tapfire = tap.checked; settings.vibrate = vib.checked; settings.post = post.checked; settings.help = help.checked; settings.beatbuzz = buzz.checked; settings.lat = +lat.value; settings.lefty = lefty.checked; settings.btnsize = +bsz.value; settings.quality = qsel.value; applyQuality(); settings.minihud = mh.checked; settings.light = lt.checked; settings.bigtext = bt.checked; saveSettings(); applyUiSettings(); showLat(); if (typeof applyPost === 'function') applyPost(); setCards.forEach(c => c !== api && c.refresh()); };
   all.forEach(i => i.addEventListener('input', sync));
-  const api = {refresh(){ sens.value = settings.sens; auto.checked = settings.autofire; assist.checked = settings.assist; run_.checked = settings.autorun; tap.checked = settings.tapfire; vib.checked = settings.vibrate; post.checked = settings.post; help.checked = settings.help; buzz.checked = settings.beatbuzz; lat.value = settings.lat; lefty.checked = settings.lefty; bsz.value = settings.btnsize; qsel.value = settings.quality || 'auto'; showLat(); }};
+  const api = {refresh(){ sens.value = settings.sens; auto.checked = settings.autofire; assist.checked = settings.assist; run_.checked = settings.autorun; tap.checked = settings.tapfire; vib.checked = settings.vibrate; post.checked = settings.post; help.checked = settings.help; buzz.checked = settings.beatbuzz; lat.value = settings.lat; lefty.checked = settings.lefty; bsz.value = settings.btnsize; qsel.value = settings.quality || 'auto'; mh.checked = settings.minihud; lt.checked = settings.light; bt.checked = settings.bigtext; showLat(); }};
   showLat();
   setCards.push(api); el.appendChild(grid);
 }
@@ -2315,7 +2335,7 @@ function routeDir(){
   const l = Math.hypot(tx, tz) || 1; return [tx / l, tz / l];
 }
 function vibrate(ms){ if (settings.vibrate && navigator.vibrate) try { navigator.vibrate(ms); } catch(e){} }
-function applyUiSettings(){ document.body.classList.toggle('lefty', !!settings.lefty); document.documentElement.style.setProperty('--bs', settings.btnsize || 1); if (typeof joyHome === 'function') joyHome(); }
+function applyUiSettings(){ document.body.classList.toggle('lefty', !!settings.lefty); document.body.classList.toggle('light', !!settings.light); document.body.classList.toggle('bigtext', !!settings.bigtext); applyPos(); document.documentElement.style.setProperty('--bs', settings.btnsize || 1); if (typeof joyHome === 'function') joyHome(); }
 // Takt-Kalibrierung: 12 Klicks, ab dem 5. mittippen
 async function calibrate(){
   ensureAudio(); if (ctx.state !== 'running') await ctx.resume();
@@ -3367,6 +3387,53 @@ function loop(now){
 renderStyles(); renderLab(); renderGallery(); applyUiSettings(); setupMenuCity('synth'); applyLook('synth'); resize(); requestAnimationFrame(loop);
 initPost();
 loadAssets().then(ok => { if (ok && mode === 'menu'){ const k = styleKey === 'setlist' ? 'synth' : styleKey; setupMenuCity(k); applyLook(k); } });
+
+/* ---------------- Layout: Knöpfe verschieben, Mini-HUD ---------------- */
+var POS_IDS = {fire: '#t-fire', dash: '#t-dash', weap: '#wsel', pause: '#t-pause'};
+function applyPos(){
+  if (!POS_IDS) return;
+  const P = settings.pos || {};
+  Object.entries(POS_IDS).forEach(([k, sel]) => {
+    const el = $(sel); if (!el) return;
+    if (P[k]){ el.style.left = (P[k][0] * 100) + 'vw'; el.style.top = (P[k][1] * 100) + 'vh'; el.style.right = 'auto'; el.style.bottom = 'auto'; el.style.transformOrigin = 'center'; el.style.transform = 'translate(-50%,-50%) scale(' + (k === 'pause' ? 1 : (settings.btnsize || 1)) + ')'; }
+    else { ['left', 'top', 'right', 'bottom', 'transformOrigin', 'transform'].forEach(a => el.style[a] = ''); }
+  });
+}
+function startLayoutEdit(){
+  const ov = document.createElement('div'); ov.id = 'editlay'; document.body.appendChild(ov);
+  const scr = $('#scr-pause'); scr.hidden = true;
+  const touch = $('#touch'); const th = touch.hidden; touch.hidden = false;
+  const was = JSON.parse(JSON.stringify(settings.pos || {}));
+  const ghosts = {};
+  Object.entries(POS_IDS).forEach(([k, sel]) => {
+    const el = $(sel); if (!el) return; const r = el.getBoundingClientRect();
+    const g = document.createElement('div'); g.className = 'eg' + (k === 'fire' || k === 'dash' || k === 'pause' ? ' round' : '');
+    g.textContent = ({fire: 'FEUER', dash: 'DASH', weap: 'WAFFEN', pause: 'II'})[k];
+    g.style.width = r.width + 'px'; g.style.height = r.height + 'px'; g.style.left = r.left + 'px'; g.style.top = r.top + 'px';
+    let d = null;
+    g.addEventListener('pointerdown', e => { try { g.setPointerCapture(e.pointerId); } catch (_) {} d = {x: e.clientX - g.offsetLeft, y: e.clientY - g.offsetTop}; e.preventDefault(); });
+    g.addEventListener('pointermove', e => { if (!d) return; const x = clamp(e.clientX - d.x, 0, innerWidth - g.offsetWidth), y = clamp(e.clientY - d.y, 0, innerHeight - g.offsetHeight); g.style.left = x + 'px'; g.style.top = y + 'px'; });
+    g.addEventListener('pointerup', () => { d = null; }); g.addEventListener('pointercancel', () => { d = null; });
+    ov.appendChild(g); ghosts[k] = g;
+  });
+  touch.hidden = th;
+  const bar = document.createElement('div'); bar.className = 'bar';
+  bar.innerHTML = '<span>Ziehe die Knöpfe an deinen Platz</span>';
+  const done = document.createElement('button'); done.className = 'go'; done.textContent = 'Fertig';
+  const reset = document.createElement('button'); reset.className = 'ghost'; reset.textContent = 'Zurücksetzen';
+  const cancel = document.createElement('button'); cancel.className = 'ghost'; cancel.textContent = 'Abbrechen';
+  bar.append(done, reset, cancel); ov.appendChild(bar);
+  const close = () => { ov.remove(); scr.hidden = false; };
+  done.onclick = () => { const P = {}; Object.entries(ghosts).forEach(([k, g]) => { P[k] = [+((g.offsetLeft + g.offsetWidth / 2) / innerWidth).toFixed(4), +((g.offsetTop + g.offsetHeight / 2) / innerHeight).toFixed(4)]; }); settings.pos = P; saveSettings(); applyPos(); close(); };
+  reset.onclick = () => { settings.pos = {}; saveSettings(); applyPos(); close(); };
+  cancel.onclick = () => { settings.pos = was; applyPos(); close(); };
+}
+{ const b = document.createElement('button'); b.className = 'ghost'; b.id = 'btn-layout'; b.textContent = '🧩 Knöpfe anordnen'; b.style.margin = '8px 0'; b.onclick = startLayoutEdit; $('#set-pause').after(b); }
+let lastAct = performance.now();
+{ const _ev = ev; ev = function(){ lastAct = performance.now(); return _ev.apply(this, arguments); }; }
+addEventListener('pointerdown', () => { lastAct = performance.now(); }, true);
+setInterval(() => { document.body.classList.toggle('idlehud', !!settings.minihud && mode === 'game' && performance.now() - lastAct > 5000); }, 500);
+applyUiSettings();
 </script>
 
 </body></html>
