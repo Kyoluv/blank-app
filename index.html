@@ -270,7 +270,7 @@ button:disabled{ box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 2px 0 rgba(0
   </div>
   <div class="viz" id="viz"></div>
 </header>
-<div id="topbar" style="display:flex;gap:8px;align-items:center;margin:0 0 6px;"><a id="btn-hub" href="hub/" style="flex:1;padding:8px;border-radius:12px;font-weight:700;font-size:.85rem;text-align:center;text-decoration:none;color:#04121a;background:var(--accent);">🧭 Alle Apps (Hub)</a><script>if (window.top !== window.self) document.getElementById('btn-hub').style.display = 'none';</script><button id="btn-reload" style="flex:1;padding:8px;border-radius:12px;font-weight:700;font-size:.85rem;">🔄 Neueste Version laden</button><span style="font-size:.7rem;color:var(--muted);white-space:nowrap;">Version 158</span></div>
+<div id="topbar" style="display:flex;gap:8px;align-items:center;margin:0 0 6px;"><a id="btn-hub" href="hub/" style="flex:1;padding:8px;border-radius:12px;font-weight:700;font-size:.85rem;text-align:center;text-decoration:none;color:#04121a;background:var(--accent);">🧭 Alle Apps (Hub)</a><script>if (window.top !== window.self) document.getElementById('btn-hub').style.display = 'none';</script><button id="btn-reload" style="flex:1;padding:8px;border-radius:12px;font-weight:700;font-size:.85rem;">🔄 Neueste Version laden</button><span style="font-size:.7rem;color:var(--muted);white-space:nowrap;">Version 159</span></div>
 <div class="tr">
   <button id="btn-play" class="play-btn">▶ PLAY</button>
   <button id="btn-newhit">🎲 Shuffle</button>
@@ -5692,15 +5692,34 @@ try { if (!STYLES[st.style]) setStyle('dance'); } catch (e) {}
     + '<div class="cfg"><label>Stimmung<select id="hs-mood"><option value="-1">🎲 Zufall</option>' + MOODS.map((m, i) => '<option value="' + i + '">' + m[0] + ' ' + m[1] + '</option>').join('') + '</select></label>'
     + '<label>Länge<select id="hs-len"><option value="radio">Kurz (Radio)</option><option value="stream" selected>Normal</option><option value="club">Lang (Club)</option></select></label>'
     + '<label>Gesang<select id="hs-voc"><option value="de">Deutsch</option><option value="en">Englisch</option><option value="rnd" selected>Zufällig</option><option value="no">Ohne Gesang</option></select></label>'
-    + '<label>Mix<select id="hs-mix"><option value="wild">Wild &amp; neu</option><option value="safe" selected>Ausgewogen</option></select></label></div>'
-    + '<button class="go" id="hs-go">🚀 Song produzieren</button><div class="bar"><u id="hs-bar"></u></div>'
-    + '<div class="steps" id="hs-steps"></div><div class="row" id="hs-after" style="display:none"><button data-r="style">🎨 Neuer Stil</button><button data-r="text">📝 Neuer Text</button><button data-r="voice">🎤 Neuer Gesang</button><button data-r="stop">⏹ Stopp</button></div>'
+    + '<label>Mix<select id="hs-mix"><option value="wild">Wild &amp; neu</option><option value="safe" selected>Ausgewogen</option></select></label><label style="grid-column:1/3">Thema des Textes (optional, z. B. Sommer, Liebe, Nacht)<input id="hs-th" style="min-height:42px;border-radius:12px;background:#151b2b;color:#fff;border:1px solid #2f3852;padding:0 10px" placeholder="leer = Zufall"></label></div>'
+    + '<div class="row" style="margin:0 0 8px"><button class="go" id="hs-go" style="flex:2">🚀 Song produzieren</button><button id="hs-3" style="flex:1;min-height:54px">🎯 3 Varianten</button></div><div id="hs-var" class="row" style="display:none"></div><div class="bar"><u id="hs-bar"></u></div>'
+    + '<div class="steps" id="hs-steps"></div><div id="hs-cover" style="display:none;margin-top:12px;text-align:center"><canvas id="hs-cv" width="360" height="360" style="width:min(360px,100%);border-radius:16px"></canvas><div id="hs-title" style="font-size:1.1rem;margin:8px 0 4px"></div><button id="hs-cvdl">🖼 Cover speichern</button></div><div class="row" id="hs-after" style="display:none"><button data-r="style">🎨 Neuer Stil</button><button data-r="text">📝 Neuer Text</button><button data-r="voice">🎤 Neuer Gesang</button><button data-r="stop">⏹ Stopp</button></div>'
     + '<div class="row"><button id="hs-x">✕ Schließen</button></div></div>';
   document.body.appendChild(root);
   const STEPS = [['🎨', 'Stil & Stimmung'], ['🧱', 'Songaufbau'], ['📝', 'Text'], ['🎤', 'Gesang'], ['▶', 'Abspielen']];
   const sw = $h('hs-steps'); const els = STEPS.map(([ic, n], i) => { const d = document.createElement('div'); d.className = 'stp'; d.innerHTML = '<i>' + (i + 1) + '</i><div><b>' + ic + ' ' + n + '</b><span>wartet …</span></div>'; sw.appendChild(d); return d; });
   const set = (i, cls, txt) => { els[i].className = 'stp ' + cls; if (txt != null) els[i].querySelector('span').textContent = txt; els[i].querySelector('i').textContent = cls === 'ok' ? '✓' : cls === 'err' ? '!' : i + 1; $h('hs-bar').style.width = Math.round((els.filter(e => e.classList.contains('ok')).length) / 5 * 100) + '%'; };
   const sleep = ms => new Promise(r => setTimeout(r, ms)); let busy = false, cancel = false;
+  const AD = ['Goldene', 'Letzte', 'Neon', 'Stille', 'Wilde', 'Blaue', 'Endlose', 'Heiße', 'Verlorene', 'Helle', 'Nächtliche', 'Zarte'], NO = ['Nacht', 'Stadt', 'Welle', 'Sehnsucht', 'Sommer', 'Flamme', 'Erinnerung', 'Straße', 'Sterne', 'Reise', 'Stimme', 'Wolke'];
+  function makeCover() {
+    const th = (($h('hs-th') || {}).value || '').trim(); const A = AD[Math.floor(Math.random() * AD.length)], N = th ? th[0].toUpperCase() + th.slice(1) : NO[Math.floor(Math.random() * NO.length)], title = A + ' ' + N;
+    const hue = ((String(st.style).split('').reduce((a, c) => a + c.charCodeAt(0), 0) * 7) + st.scaleIdx * 31) % 360, cv = $h('hs-cv'), g = cv.getContext('2d');
+    const gr = g.createLinearGradient(0, 0, 360, 360); gr.addColorStop(0, 'hsl(' + hue + ',75%,18%)'); gr.addColorStop(1, 'hsl(' + (hue + 70) % 360 + ',80%,45%)'); g.fillStyle = gr; g.fillRect(0, 0, 360, 360);
+    for (let i = 0; i < 9; i++) { g.strokeStyle = 'hsla(' + (hue + i * 12) % 360 + ',90%,70%,' + (.5 - i * .04) + ')'; g.lineWidth = 2 + (st.bpm / 60); g.beginPath(); g.arc(180 + Math.sin(st.seed + i) * 40, 150 + Math.cos(st.seed * 2 + i) * 30, 30 + i * 18, 0, 7); g.stroke(); }
+    g.fillStyle = '#fff'; g.font = '800 34px system-ui'; g.textAlign = 'center'; g.shadowColor = '#000'; g.shadowBlur = 12; g.fillText(A.toUpperCase(), 180, 290); g.fillText(N.toUpperCase(), 180, 328); g.font = '600 13px system-ui'; g.fillText((STYLES[st.style] ? STYLES[st.style].name : '') + ' · ' + Math.round(st.bpm) + ' BPM · Musify', 180, 24);
+    $h('hs-title').textContent = '„' + title + '“'; $h('hs-cover').style.display = 'block';
+  }
+  $h('hs-cvdl').onclick = () => { const a = document.createElement('a'); a.download = 'musify-cover.png'; a.href = $h('hs-cv').toDataURL('image/png'); a.click(); };
+  let VARS = [];
+  async function threeVars() {
+    if (busy) return; busy = true; $h('hs-go').disabled = true; if (st.playing) stop(); const box = $h('hs-var'); box.style.display = 'flex'; box.textContent = ''; VARS = [];
+    for (let i = 0; i < 3; i++) { const mi = +$h('hs-mood').value; megaHit(); if (mi >= 0 && window.__stage) { window.__stage.apply(mi, false); try { newHit(); } catch (e) {} } VARS.push({ sn: snapshotState(), t: sty() }); }
+    VARS.forEach((v, i) => { const b = document.createElement('button'); b.style.cssText = 'flex:1;min-width:150px;min-height:70px'; b.innerHTML = '<b>Variante ' + 'ABC'[i] + '</b><br><small>' + v.t + '</small>'; b.onclick = () => { try { restoreSnap(v.sn); setStyle(v.sn.style, true); st.bpm = v.sn.bpm; } catch (e) {} try { if (!st.playing) play(); } catch (e) {} box.querySelectorAll('button').forEach(x => x.style.outline = ''); b.style.outline = '2px solid #00e5ff'; picked = i; $h('hs-take').style.display = 'block'; }; box.appendChild(b); });
+    let tk = $h('hs-take'); if (!tk) { tk = document.createElement('button'); tk.id = 'hs-take'; tk.className = 'go'; tk.textContent = '✔ Diese Variante nehmen & fertig produzieren'; tk.style.display = 'none'; tk.onclick = () => { box.style.display = 'none'; tk.style.display = 'none'; run('rest'); }; box.after(tk); }
+    busy = false; $h('hs-go').disabled = false;
+  }
+  let picked = -1; $h('hs-3').onclick = threeVars;
   async function waitVoice() { const go = $h('sing-go'), before = st.voiceRaw, t0 = Date.now(); await sleep(600); while (!cancel && Date.now() - t0 < 150000 && (go.disabled || st.voiceRaw === before)) await sleep(300); return st.voiceRaw !== before; }
   const sty = () => (STYLES[st.style] ? STYLES[st.style].name : '') + ' · ' + SCALES[st.scaleIdx].name + ' · ' + Math.round(st.bpm) + ' BPM';
   async function doStyle() {
@@ -5712,7 +5731,7 @@ try { if (!STYLES[st.style]) setStyle('dance'); } catch (e) {}
     set(0, 'ok', sty());
   }
   async function doForm() { set(1, 'run', 'Plane Intro, Strophe, Refrain …'); const f = $h('hs-len').value; st.form = f; try { $('#song-form').value = f; setForm(f); } catch (e) {} regen(); set(1, 'ok', { radio: 'Kurzer Radio-Song', stream: 'Normaler Streaming-Song', club: 'Langer Club-Song' }[f]); }
-  async function doText() { const v = $h('hs-voc').value; if (v === 'no') { set(2, 'ok', 'übersprungen (ohne Gesang)'); return; } set(2, 'run', 'Schreibe Text …'); const lang = v === 'rnd' ? (Math.random() < .5 ? 'de' : 'en') : v; $h(lang === 'de' ? 'sing-auto' : 'sing-auto-en').click(); await sleep(400); const t = ($h('sing-txt') || {}).value || ''; set(2, 'ok', t.split('\n').filter(x => x.trim()).slice(0, 3).join('\n') || 'Text fertig'); }
+  async function doText() { const v = $h('hs-voc').value; if (v === 'no') { set(2, 'ok', 'übersprungen (ohne Gesang)'); return; } set(2, 'run', 'Schreibe Text …'); const lang = v === 'rnd' ? (Math.random() < .5 ? 'de' : 'en') : v; const want = (($h('hs-th') || {}).value || '').trim().toLowerCase(); let tries = 0; do { $h(lang === 'de' ? 'sing-auto' : 'sing-auto-en').click(); await sleep(60); tries++; } while (want && tries < 14 && !(($h('sing-msg') || {}).textContent || '').toLowerCase().includes(want)); await sleep(300); const t = ($h('sing-txt') || {}).value || ''; set(2, 'ok', t.split('\n').filter(x => x.trim()).slice(0, 3).join('\n') || 'Text fertig'); }
   async function doVoice() {
     if ($h('hs-voc').value === 'no') { st.voiceRaw = null; st.voiceWet = null; set(3, 'ok', 'übersprungen'); return; }
     set(3, 'run', 'Gesang wird erzeugt (kann etwas dauern) …'); try { if ($h('sing-eng').value === 'kokoro') $h('sing-eng').value = 'tts'; $h('sing-fit').value = 'song'; } catch (e) {}
@@ -5720,7 +5739,7 @@ try { if (!STYLES[st.style]) setStyle('dance'); } catch (e) {}
     $h('sing-go').click(); const ok = await waitVoice(); if (cancel) return; try { $h('sing-solo').textContent.indexOf('Stopp') > -1 && $h('sing-solo').click(); } catch (e) {}
     set(3, ok ? 'ok' : 'err', ok ? 'Gesang ist fertig.' : 'Gesang hat nicht geklappt – der Song läuft ohne Stimme.');
   }
-  async function doPlay() { set(4, 'run', 'Starte …'); if (st.playing) stop(); await sleep(120); $h('btn-song').click(); set(4, 'ok', 'Läuft: ' + sty()); try { $h('jam-hook').click(); } catch (e) {} }
+  async function doPlay() { set(4, 'run', 'Starte …'); if (st.playing) stop(); await sleep(120); $h('btn-song').click(); set(4, 'ok', 'Läuft: ' + sty()); try { $h('jam-hook').click(); } catch (e) {} makeCover(); }
   async function run(parts) {
     if (busy) return; busy = true; cancel = false; $h('hs-go').disabled = true; $h('hs-after').style.display = 'none';
     try {
@@ -5729,6 +5748,7 @@ try { if (!STYLES[st.style]) setStyle('dance'); } catch (e) {}
       else if (parts === 'style') { st.voiceRaw = null; st.voiceWet = null; await doStyle(); await doForm(); set(3, '', 'Gesang passt nicht mehr zum neuen Stil – drück „Neuer Gesang“.'); }
       else if (parts === 'text') { await doText(); await doVoice(); }
       else if (parts === 'voice') { await doVoice(); }
+      else if (parts === 'rest') { set(0, 'ok', sty()); await doForm(); if (cancel) return; await doText(); if (cancel) return; await doVoice(); }
       if (cancel) return; await doPlay();
     } catch (e) { els.forEach((x, i) => { if (x.classList.contains('run')) set(i, 'err', 'Fehler: ' + e.message); }); }
     busy = false; $h('hs-go').disabled = false; $h('hs-go').textContent = '🔁 Alles neu produzieren'; $h('hs-after').style.display = 'flex';
@@ -5738,6 +5758,76 @@ try { if (!STYLES[st.style]) setStyle('dance'); } catch (e) {}
   $h('hs-x').onclick = () => { root.classList.remove('on'); };
   if (old) { old.addEventListener('click', e => { e.stopImmediatePropagation(); e.preventDefault(); root.classList.add('on'); }, true); setInterval(() => { if (old.textContent !== '🎬 Hit-Studio' && !old.classList.contains('stop')) old.textContent = '🎬 Hit-Studio'; }, 500); old.textContent = '🎬 Hit-Studio'; }
   window.__hitstudio = { open: () => root.classList.add('on'), run };
+})();
+
+/* ---------- v159: Lauschen & ähnlich bauen ---------- */
+(function lausch() {
+  const css = document.createElement('style');
+  css.textContent = `#ls{position:fixed;inset:0;z-index:100003;background:rgba(3,4,10,.985);display:none;overflow:auto}
+  #ls.on{display:block} #ls .box{max-width:520px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) 16px 40px}
+  #ls button{min-height:48px;border-radius:14px;border:1px solid #2f3852;background:#151b2b;color:#fff;font-size:.92rem;padding:0 14px}
+  #ls button.go{background:#00e5ff;color:#06121a;font-weight:800;width:100%;min-height:56px;font-size:1.05rem}
+  #ls .bar{height:10px;border-radius:5px;background:#151b2b;overflow:hidden;margin:12px 0} #ls .bar u{display:block;height:100%;width:0;background:linear-gradient(90deg,#00e5ff,#9d7bff)}
+  #ls .res{border:1px solid #232b45;border-radius:14px;padding:12px;background:#0b0f1c;margin-top:12px;font-size:.9rem;line-height:1.5;white-space:pre-line}
+  #ls p.s{color:#7d8bb0;font-size:.8rem}`;
+  document.head.appendChild(css);
+  const root = document.createElement('div'); root.id = 'ls';
+  root.innerHTML = '<div class="box"><h2 style="margin:4px 0">🎧 Lauschen &amp; ähnlich bauen</h2><p class="s">Spiele Musik auf einem anderen Gerät oder Radio ab, halte dein Tablet in die Nähe und tippe Start. Musify hört 12 Sekunden zu, misst Tempo, Tonart und Energie und baut einen <b>neuen</b> Song im gleichen Stil. Melodie und Text werden nicht kopiert. Musify kann nicht selbst im Internet suchen, es hört nur, was der Lautsprecher abspielt.</p>'
+    + '<button class="go" id="ls-go">🎧 12 Sekunden zuhören</button><div class="bar"><u id="ls-bar"></u></div><div class="res" id="ls-res" style="display:none"></div>'
+    + '<div style="display:flex;gap:8px;margin-top:10px"><button id="ls-again" style="flex:1;display:none">🎲 Noch eine Variante</button><button id="ls-x" style="flex:1">✕ Schließen</button></div></div>';
+  document.body.appendChild(root); const $l = id => document.getElementById(id);
+  function fft(re, im) { const n = re.length; for (let i = 1, j = 0; i < n; i++) { let b = n >> 1; for (; j & b; b >>= 1) j ^= b; j ^= b; if (i < j) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; } } for (let len = 2; len <= n; len <<= 1) { const a = -2 * Math.PI / len, wr = Math.cos(a), wi = Math.sin(a); for (let i = 0; i < n; i += len) { let cr = 1, ci = 0; for (let k = 0; k < len / 2; k++) { const ur = re[i + k], ui = im[i + k], vr = re[i + k + len / 2] * cr - im[i + k + len / 2] * ci, vi = re[i + k + len / 2] * ci + im[i + k + len / 2] * cr; re[i + k] = ur + vr; im[i + k] = ui + vi; re[i + k + len / 2] = ur - vr; im[i + k + len / 2] = ui - vi; const nr = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = nr; } } } }
+  const MAJ = [6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88], MIN = [6.33, 2.68, 3.52, 5.38, 2.6, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17];
+  const corr = (a, b) => { const n = a.length; let ma = 0, mb = 0; for (let i = 0; i < n; i++) { ma += a[i]; mb += b[i]; } ma /= n; mb /= n; let s = 0, x = 0, y = 0; for (let i = 0; i < n; i++) { s += (a[i] - ma) * (b[i] - mb); x += (a[i] - ma) ** 2; y += (b[i] - mb) ** 2; } return s / Math.sqrt(x * y + 1e-12); };
+  function analyze(x, sr) {
+    const hop = 512, nF = Math.floor(x.length / hop), env = new Float32Array(nF); let e0 = 0;
+    for (let f = 0; f < nF; f++) { let e = 0, p = 0; for (let i = 0; i < hop; i++) { const v = x[f * hop + i]; const d = v - p; p = v; e += d * d; } e = Math.sqrt(e / hop); env[f] = Math.max(0, e - e0); e0 = e * .5 + e0 * .5; }
+    const fps = sr / hop; let best = 0, bl = 0; const lo = Math.round(fps * 60 / 175), hi = Math.round(fps * 60 / 70); const sc = [];
+    for (let L = lo; L <= hi; L++) { let s = 0; for (let i = 0; i + L < nF; i++) s += env[i] * env[i + L]; sc[L] = s / (nF - L); }
+    for (let L = lo + 1; L < hi; L++) { const bpm = fps * 60 / L, w = 1 - Math.abs(Math.log2(bpm / 120)) * .15; const v = sc[L] * w; if (sc[L] >= sc[L - 1] && sc[L] >= sc[L + 1] && v > best) { best = v; bl = L; } }
+    let bpm = bl ? fps * 60 / bl : 120; while (bpm < 80) bpm *= 2; while (bpm > 170) bpm /= 2;
+    const N = 8192, chroma = new Float64Array(12), re = new Float64Array(N), im = new Float64Array(N); let cen = 0, cw = 0, rms = 0; const wins = Math.min(40, Math.floor((x.length - N) / (N / 2)));
+    for (let w = 0; w < wins; w++) { const o = Math.floor(w * (x.length - N) / Math.max(1, wins - 1)); for (let i = 0; i < N; i++) { re[i] = x[o + i] * (.5 - .5 * Math.cos(2 * Math.PI * i / N)); im[i] = 0; } fft(re, im); for (let k = 2; k < N / 2; k++) { const f = k * sr / N, m = Math.hypot(re[k], im[k]); if (f > 80 && f < 2000) { const midi = 69 + 12 * Math.log2(f / 440), pc = ((Math.round(midi) % 12) + 12) % 12; chroma[pc] += m; } if (f > 60 && f < 8000) { cen += f * m; cw += m; } } }
+    for (let i = 0; i < x.length; i++) rms += x[i] * x[i]; rms = Math.sqrt(rms / x.length);
+    let bk = 0, bm = false, bc = -2; for (let r = 0; r < 12; r++) { const rot = i => chroma[(i + r) % 12]; const a = Array.from({ length: 12 }, (_, i) => rot(i)); const cM = corr(a, MAJ), cm = corr(a, MIN); if (cM > bc) { bc = cM; bk = r; bm = false; } if (cm > bc) { bc = cm; bk = r; bm = true; } }
+    return { bpm: Math.round(bpm), key: bk, minor: bm, conf: bc, bright: cw ? cen / cw : 1500, rms };
+  }
+  function pickStyle(a, alt) {
+    const b = a.bpm, hot = a.rms > .06 || a.bright > 2200, R = alt ? Math.random : () => .2;
+    let L; if (b < 88) L = a.minor ? ['lofi', 'trap', 'schlager'] : ['lofi', 'reggaeton']; else if (b < 108) L = a.minor ? ['afro', 'reggaeton', 'lofi'] : ['afro', 'y2020', 'reggaeton']; else if (b < 124) L = a.minor ? ['melodic', 'disco70', 'synth80'] : ['dance', 'summer', 'disco70', 'y2020']; else if (b < 140) L = hot ? (a.minor ? ['techno', 'berlin', 'y2000'] : ['y2010', 'euro90', 'dance']) : ['melodic', 'french', 'ukg']; else if (b < 165) L = hot ? ['hyper', 'phonk', 'euro90'] : ['rock50', 'hyper']; else L = ['dnb', 'ukg'];
+    L = L.filter(k => STYLES[k]); return L[Math.floor(R() * L.length)] || 'dance';
+  }
+  function build(a, alt) {
+    const sk = pickStyle(a, alt); try { megaHit(); } catch (e) {} setStyle(sk, false);
+    let bi = -1, bs = 99; SCALES.forEach((s, i) => { const mi = s.notes[2] === 3; if (s.rs === a.key && mi === a.minor) { bi = i; bs = 0; } }); if (bi < 0) SCALES.forEach((s, i) => { const mi = s.notes[2] === 3, d = Math.min((s.rs - a.key + 12) % 12, (a.key - s.rs + 12) % 12) + (mi === a.minor ? 0 : 3); if (d < bs) { bs = d; bi = i; } });
+    st.scaleIdx = bi; st.scaleLock = true; st.bpm = a.bpm; const sl = document.getElementById('bpm-slider'); if (sl) sl.value = a.bpm; const bv = document.getElementById('bpm-val'); if (bv) bv.textContent = a.bpm;
+    setPad(Math.max(.1, Math.min(.9, a.bright / 4500)), Math.max(.05, Math.min(.8, .85 - a.rms * 6))); try { newHit(); updateStatus(); renderEditor(); } catch (e) {}
+    try { if (st.playing) stop(); play(); } catch (e) {}
+    const KN = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'H'];
+    const r = $l('ls-res'); r.style.display = 'block'; r.textContent = 'Ich habe gehört:\n• Tempo: ca. ' + a.bpm + ' BPM\n• Tonart: ' + KN[a.key] + (a.minor ? '-Moll' : '-Dur') + ' (Sicherheit ' + Math.round(Math.max(0, a.conf) * 100) + '%)\n• Klang: ' + (a.bright > 2200 ? 'hell' : a.bright > 1300 ? 'mittel' : 'dunkel') + ', Energie ' + (a.rms > .06 ? 'hoch' : a.rms > .025 ? 'mittel' : 'niedrig') + '\n\nIch baue: ' + STYLES[st.style].name + ' in ' + SCALES[st.scaleIdx].name + ', ' + a.bpm + ' BPM.\nDie Melodie ist neu, nichts wird kopiert.'; $l('ls-again').style.display = 'block';
+  }
+  let last = null, busy = false;
+  async function listen() {
+    if (busy) return; if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { $l('ls-res').style.display = 'block'; $l('ls-res').textContent = 'Dieses Gerät kann kein Mikrofon nutzen.'; return; }
+    busy = true; $l('ls-go').disabled = true; const r = $l('ls-res'); r.style.display = 'block'; r.textContent = 'Mikrofon wird gestartet …'; let s, ac;
+    try {
+      if (st.playing) stop(); s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+      ac = new (window.AudioContext || window.webkitAudioContext)(); const src = ac.createMediaStreamSource(s), sp = ac.createScriptProcessor(4096, 1, 1), chunks = []; let n = 0; const need = ac.sampleRate * 12;
+      const mute = ac.createGain(); mute.gain.value = 0; sp.onaudioprocess = e => { const d = e.inputBuffer.getChannelData(0); chunks.push(new Float32Array(d)); n += d.length; $l('ls-bar').style.width = Math.min(100, n / need * 100) + '%'; r.textContent = '🎧 Ich höre zu … ' + Math.max(0, Math.ceil((need - n) / ac.sampleRate)) + ' s'; };
+      src.connect(sp); sp.connect(mute); mute.connect(ac.destination);
+      await new Promise(res => { const iv = setInterval(() => { if (n >= need) { clearInterval(iv); res(); } }, 100); });
+      sp.disconnect(); s.getTracks().forEach(t => t.stop()); const x = new Float32Array(n); let o = 0; chunks.forEach(c => { x.set(c, o); o += c.length; }); const sr = ac.sampleRate; try { ac.close(); } catch (e) {}
+      let mx = 0; for (let i = 0; i < x.length; i += 50) mx = Math.max(mx, Math.abs(x[i]));
+      if (mx < .01) { r.textContent = 'Ich habe fast nichts gehört. Spiele die Musik lauter oder halte das Tablet näher an den Lautsprecher.'; }
+      else { last = analyze(x, sr); r.textContent = 'Analysiere …'; await new Promise(q => setTimeout(q, 50)); build(last, false); }
+    } catch (e) { r.textContent = 'Mikrofon nicht erlaubt oder nicht vorhanden.'; try { s && s.getTracks().forEach(t => t.stop()); } catch (x) {} }
+    busy = false; $l('ls-go').disabled = false;
+  }
+  window.__lausch = { analyze, build, open: () => root.classList.add('on') };
+  $l('ls-go').onclick = listen; $l('ls-again').onclick = () => { if (last) build(last, true); }; $l('ls-x').onclick = () => root.classList.remove('on');
+  const open = () => { $l('ls-bar').style.width = '0'; root.classList.add('on'); };
+  const row = document.getElementById('st-row'); if (row) { const b = document.createElement('button'); b.textContent = '🎧 Lauschen & ähnlich bauen'; b.onclick = open; row.appendChild(b); }
+  const hs = document.querySelector('#hs .row:last-child'); if (hs) { const b = document.createElement('button'); b.textContent = '🎧 Ähnlich zu Musik, die läuft'; b.onclick = () => { document.getElementById('hs').classList.remove('on'); open(); }; hs.appendChild(b); }
 })();
 
 </script>
