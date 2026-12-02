@@ -152,6 +152,7 @@ p{margin:0;line-height:1.55;color:var(--mut);max-width:62ch}
 #bossbar.on{display:block}
 #bossbar span{display:block;height:8px;margin-top:4px;border:1px solid var(--hot);border-radius:5px;overflow:hidden;background:rgba(0,0,0,.5)}
 #bossbar i{display:block;height:100%;width:100%;background:var(--hot);transition:width .12s}
+#insts{position:absolute;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 96px);font-family:var(--f-body);font-size:12px;color:var(--mut);letter-spacing:.04em;text-shadow:0 1px 3px #000;pointer-events:none;white-space:nowrap}
 #judge{position:absolute;left:50%;top:calc(50% - 64px);transform:translateX(-50%);font-family:var(--f-display);font-weight:700;font-size:20px;letter-spacing:.1em;opacity:0;transition:opacity .15s;text-shadow:0 1px 4px #000}
 #judge.p{color:var(--hot)} #judge.g{color:var(--cold)} #judge.m{color:#9aa0b0;font-size:15px} #judge.x{color:var(--warn);font-size:30px}
 #hint{position:absolute;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 120px);width:min(520px,calc(100vw - 32px));background:var(--panel);border:1px solid var(--hot);border-radius:12px;padding:12px 14px;font-family:var(--f-body);font-size:16px;line-height:1.45;opacity:0;transition:opacity .3s}
@@ -210,6 +211,7 @@ body.lefty #t-pause{right:auto;left:max(12px,env(safe-area-inset-left,0px));top:
   <div id="nav" hidden><i id="nav-arrow">▲</i><span id="nav-txt"></span></div>
   <div id="multbox"><div id="mult">×1</div><div id="energy"><i></i></div></div>
   <div id="bossbar"><b>DROP-WÄCHTER</b><span><i></i></span></div>
+  <div id="insts"></div>
   <div id="judge"></div>
   <div id="beatbar"><i></i><i></i><i></i><i></i><b></b></div>
   <div id="hint"></div>
@@ -425,6 +427,15 @@ const FORMS = [
   [['intro',4],['drop',4],['strophe',8],['aufbau',4],['drop',8],['break',2],['bridge',4],['aufbau',4],['drop',8],['outro',4]]
 ];
 const CHAPTERS = window.__MS_CHAPTERS || 3;
+const WORLD = {
+  def:    {spd: 1,    hp: 1,   spawn: 1,    bolt: 1,    txt: ''},
+  synth:  {spd: 1,    hp: 1,   spawn: 1,    bolt: 1,    txt: 'Ausgewogene Drohnen'},
+  techno: {spd: 1.15, hp: 1,   spawn: .85,  bolt: 1.05, txt: 'Dichte, flinke Schwärme'},
+  phonk:  {spd: .8,   hp: 1.5, spawn: 1.15, bolt: .85,  txt: 'Langsame, zähe Brocken'},
+  dnb:    {spd: 1.6,  hp: .8,  spawn: .7,   bolt: 1.3,  txt: 'Blitzschnell, viele, zerbrechlich'},
+  metal:  {spd: 1,    hp: 1.4, spawn: 1,    bolt: 1.1,  txt: 'Gepanzert und hart'},
+  house:  {spd: .9,   hp: .9,  spawn: 1.2,  bolt: .8,   txt: 'Locker, wenig Druck'}
+};
 const BASE_ENERGY = {intro: .25, strophe: .5, aufbau: .6, drop: 1, break: .12, bridge: .4, outro: .3};
 const PROGS = [[0,5,3,4],[0,3,4,3],[5,3,0,4],[0,2,3,4],[0,4,5,3],[0,6,5,6],[0,2,6,3],[5,6,0,0],[0,5,2,6],[3,4,0,5],[0,1,0,6],[0,3,0,4],[3,0,4,5],[0,0,3,3],[0,6,3,4],[5,4,3,4]];
 const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
@@ -592,7 +603,7 @@ class Music {
     const len = Math.floor(ctx.sampleRate * 1.5), buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
     for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
     this.noise = buf; this.timer = null; this.running = false; this.t0 = 0; this.extra = 0;
-    this.P = {}; this.layerTL = [[0, 0]]; this.lifts = {};
+    this.P = {}; this.layerTL = [[0, 0]]; this.lifts = {}; this.unl = new Set();
   }
   time(){ return this.ctx.currentTime - this.t0; }
   setMuffle(k){ this.lp.frequency.setTargetAtTime(20000 * Math.pow(900 / 20000, clamp(k, 0, 1)), this.ctx.currentTime, .25); }
@@ -606,7 +617,7 @@ class Music {
   scaleFor(ch, T){ const g = this.plan.chapters[ch].gen; return this.lifts[ch] != null && T >= this.lifts[ch] ? MODES[LIFT[g.mode]] : g.scale; }
   start(plan){
     this.stop();
-    this.plan = plan; this.layerTL = [[0, 0]]; this.lifts = {}; this.si = 0; this.step = 0; this.nextT = 0;
+    this.unl = new Set(); this.plan = plan; this.layerTL = [[0, 0]]; this.lifts = {}; this.si = 0; this.step = 0; this.nextT = 0;
     this.t0 = this.ctx.currentTime + .15; this.running = true;
     this.master.gain.cancelScheduledValues(this.ctx.currentTime);
     this.master.gain.setValueAtTime(.85, this.ctx.currentTime);
@@ -726,6 +737,25 @@ class Music {
     if (name === 'aufbau' && step === 0) this.riser(t, seg.bars * seg.barDur);
     if (name === 'drop' && step === 0) this.boom(t);
     if (name === 'break' && step === 0) this.downlifter(t);
+    if (this.unl.size && name !== 'break' && name !== 'intro'){
+      const q = .6 + .12 * L, cn = [0, 2, 4].map(x => degMidi(R + 24, cd + x, sc));
+      if (this.unl.has('pluck') && s16 % 2 === 0) this.pluck(t, cn[(s16 / 2 + bar) % 3], .4 * q, s16 % 4 ? .5 : -.5);
+      if (this.unl.has('keys') && (s16 === 0 || s16 === 8)) this.keys(t, degMidi(R + 12, cd + (s16 ? 4 : 0), sc), .55 * q);
+      if (this.unl.has('bell') && s16 % 8 === 6) this.bell(t, degMidi(R + 48, cd + [4, 7][bar % 2], sc), .6 * q, bar % 2 ? .4 : -.4);
+      if (this.unl.has('pad') && s16 === 0 && bar % 2 === 0) this.pad(t, chord(1), seg.barDur * 2, .55 * q);
+    }
+  }
+  bell(t, midi, v, pan){
+    const c = this.ctx, g = c.createGain(), fr = mtof(midi); g.connect(this.dest(pan || 0)); g.connect(this.dIn);
+    this.env(g, t, .06 * v, .002, 1.4);
+    [[1, 1], [2.76, .5], [5.4, .22]].forEach(([r, a]) => { const o = c.createOscillator(), og = c.createGain(); o.type = 'sine'; o.frequency.value = fr * r; og.gain.value = a; o.connect(og); og.connect(g); o.start(t); o.stop(t + 1.5); });
+  }
+  killNote(inst, when, T){
+    const c = chordAt(this.plan, T), sc = this.scaleFor(c.ch, T);
+    if (inst === 'pluck') this.pluck(when, degMidi(c.root + 36, c.deg + 4, sc), 1.2, .3);
+    else if (inst === 'keys') this.keys(when, degMidi(c.root + 24, c.deg + 2, sc), 1.1, -.3);
+    else if (inst === 'bell') this.bell(when, degMidi(c.root + 48, c.deg + 4, sc), 1.2, .4);
+    else this.pad(when, [0, 2, 4].map(x => degMidi(c.root + 24, c.deg + x, sc)), 1.6, 1);
   }
   // --- Mitspielen: Schüsse im Takt spielen Töne, Abschüsse setzen Akzente ---
   playerNote(T, combo, when, w){
@@ -986,6 +1016,19 @@ const sun = new THREE.DirectionalLight(0xffffff, 2);
 sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
 Object.assign(sun.shadow.camera, {left:-34, right:34, top:34, bottom:-34, near:1, far:160});
 sun.shadow.bias = -.0006; sun.shadow.normalBias = .03;
+const Q = {lvl: 2, ema: 0, last: 0, chg: 0, names: ['Niedrig', 'Mittel', 'Hoch']};
+function applyQuality(){
+  const want = settings.quality || 'auto';
+  if (want === 'hoch') Q.lvl = 2; else if (want === 'mittel') Q.lvl = 1; else if (want === 'niedrig') Q.lvl = 0; else if (!Q.autoSet){ Q.lvl = isCoarse ? 1 : 2; Q.autoSet = true; }
+  if (want !== 'auto') Q.autoSet = false;
+  renderer.setPixelRatio(Q.lvl === 2 ? Math.min(window.devicePixelRatio || 1, 1.25) : Q.lvl === 1 ? 1 : .8);
+  const sh = Q.lvl > 0; renderer.shadowMap.enabled = sh; sun.castShadow = sh;
+  const sz = Q.lvl === 2 ? 1024 : 512;
+  if (sun.shadow.mapSize.x !== sz){ if (sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map = null; } sun.shadow.mapSize.set(sz, sz); }
+  scene.traverse(o => { if (o.material) { const m = Array.isArray(o.material) ? o.material : [o.material]; m.forEach(x => x.needsUpdate = true); } });
+  try { applyPost(); resize(); } catch(e){}
+  Q.ema = 0;
+}
 scene.add(sun); scene.add(sun.target);
 scene.fog = new THREE.FogExp2(0x000000, .012);
 const skyMat = new THREE.ShaderMaterial({
@@ -1472,7 +1515,11 @@ const DG = {
   motor: new THREE.CylinderGeometry(.07, .08, .14, 12), eye: new THREE.SphereGeometry(.085, 12, 10), gun: new THREE.CylinderGeometry(.035, .045, .45, 10),
   pod: new THREE.BoxGeometry(.26, .2, .62), cap: new THREE.BoxGeometry(.5, .12, .42), skid: new THREE.BoxGeometry(.04, .04, .8)
 };
-function makeDrone(type){
+const INSTS = ['pluck', 'keys', 'bell', 'pad'];
+const INST_DE = {pluck: 'Zupfklang', keys: 'Klavier', bell: 'Glocke', pad: 'Klangteppich'};
+const INST_COL = {pluck: 0xff8a2b, keys: 0x4dd2ff, bell: 0xffe94d, pad: 0xb06bff};
+const lampMats = {};
+function makeDrone(type, inst){
   const g = new THREE.Group(), inner = new THREE.Group(); g.add(inner); inner.scale.setScalar(type === 2 ? 3.4 : type ? 2 : 1.1);
   const body = new THREE.Mesh(DG.body, MAT.metal); body.scale.set(1, .48, 1.3); body.castShadow = true; inner.add(body);
   const cap = new THREE.Mesh(DG.cap, MAT.dark); cap.position.y = .17; inner.add(cap);
@@ -1488,6 +1535,7 @@ function makeDrone(type){
   if (type){
     [-.58, .58].forEach(x => { const p = new THREE.Mesh(DG.pod, MAT.warn); p.position.set(x, -.06, -.05); p.castShadow = true; inner.add(p); const e2 = new THREE.Mesh(DG.eye, MAT.eye); e2.position.set(x, -.06, -.38); e2.scale.setScalar(.6); e2.userData.base = .6; inner.add(e2); eyes.push(e2); });
   }
+  if (inst){ const lm = lampMats[inst] || (lampMats[inst] = new THREE.MeshBasicMaterial({color: INST_COL[inst]})); const lamp = new THREE.Mesh(new THREE.SphereGeometry(.13, 10, 8), lm); lamp.position.set(0, .42, 0); inner.add(lamp); }
   g.userData.rotors = rotors; g.userData.eyes = eyes; scene.add(g); return g;
 }
 function animDrone(m, dt, vx, vz, yaw){
@@ -1845,8 +1893,12 @@ async function initPost(){
   } catch(e){ POST.ok = false; }
   applyPost();
 }
-function applyPost(){ POST.on = POST.ok && settings.post; }
+function applyPost(){ POST.on = POST.ok && settings.post && Q.lvl > 0; }
 function renderFrame(){
+  const nowQ = performance.now();
+  if (Q.last){ const dq = nowQ - Q.last; if (dq < 250) Q.ema = Q.ema ? Q.ema * .95 + dq * .05 : dq; }
+  Q.last = nowQ;
+  if (settings.quality === 'auto' && mode === 'game' && Q.lvl > 0 && Q.ema > 38 && nowQ > Q.chg){ Q.lvl--; Q.chg = nowQ + 5000; applyQuality(); banner('GRAFIK', 'Automatisch gesenkt: ' + Q.names[Q.lvl]); }
   if (POST.on){
     const s = renderer.getDrawingBufferSize(new THREE.Vector2());
     if (s.x !== POST.w || s.y !== POST.h){ POST.w = s.x; POST.h = s.y; const pr = renderer.getPixelRatio(); POST.composer.setPixelRatio(pr); POST.composer.setSize(s.x / pr, s.y / pr); }
@@ -1867,7 +1919,8 @@ let lastT = 0, recT = -1, lastBeatIdx = -1, lastEighth = -1, lastSegIdx = -1, sh
 let isCoarse = matchMedia('(pointer:coarse)').matches;
 if (isCoarse) document.body.classList.add('coarse');
 function loadSettings(){ try { return JSON.parse(localStorage.getItem('musify-shooter-settings') || '{}'); } catch(e){ return {}; } }
-const settings = Object.assign({sens: 1, autofire: isCoarse, assist: isCoarse, autorun: isCoarse, tapfire: isCoarse, vibrate: isCoarse, post: true, lat: 0, help: isCoarse, beatbuzz: false, lefty: false, btnsize: 1}, loadSettings());
+const settings = Object.assign({sens: 1, autofire: isCoarse, assist: isCoarse, autorun: isCoarse, tapfire: isCoarse, vibrate: isCoarse, post: true, lat: 0, help: isCoarse, beatbuzz: false, lefty: false, btnsize: 1, quality: 'auto'}, loadSettings());
+Q.chg = performance.now() + 7000; applyQuality();
 function saveSettings(){ try { localStorage.setItem('musify-shooter-settings', JSON.stringify(settings)); } catch(e){} }
 const setCards = [];
 function buildSettings(el, p){
@@ -1892,13 +1945,16 @@ function buildSettings(el, p){
   const latV = document.createElement('small'); latV.style.gridColumn = '1 / -1'; latV.style.color = 'var(--mut)';
   const calB = document.createElement('button'); calB.className = 'ghost'; calB.textContent = 'Takt kalibrieren'; calB.style.gridColumn = '1 / -1'; calB.onclick = () => calibrate();
   grid.append(latV, calB);
+  const qsel = document.createElement('select'); qsel.id = p + '-q'; qsel.className = 'sel';
+  [['auto', 'Automatisch'], ['hoch', 'Hoch'], ['mittel', 'Mittel'], ['niedrig', 'Niedrig']].forEach(([v, n]) => { const o = document.createElement('option'); o.value = v; o.textContent = n; qsel.appendChild(o); }); qsel.value = settings.quality || 'auto';
+  add('Grafik', 'Automatisch senkt die Qualität, wenn es ruckelt. Niedrig = ohne Schatten und Kino-Filter', qsel);
   add('Linkshänder', 'Joystick rechts, Feuer und Waffen links', lefty);
   add('Knopfgröße', 'Feuer-, Dash- und Waffenknöpfe', bsz);
-  const all = [sens, auto, assist, run_, tap, vib, post, help, buzz, lat, lefty, bsz];
+  const all = [sens, auto, assist, run_, tap, vib, post, help, buzz, lat, lefty, bsz, qsel];
   const showLat = () => { latV.textContent = `Ausgleich: ${settings.lat > 0 ? '+' : ''}${settings.lat} ms`; };
-  const sync = () => { settings.sens = +sens.value; settings.autofire = auto.checked; settings.assist = assist.checked; settings.autorun = run_.checked; settings.tapfire = tap.checked; settings.vibrate = vib.checked; settings.post = post.checked; settings.help = help.checked; settings.beatbuzz = buzz.checked; settings.lat = +lat.value; settings.lefty = lefty.checked; settings.btnsize = +bsz.value; saveSettings(); applyUiSettings(); showLat(); if (typeof applyPost === 'function') applyPost(); setCards.forEach(c => c !== api && c.refresh()); };
+  const sync = () => { settings.sens = +sens.value; settings.autofire = auto.checked; settings.assist = assist.checked; settings.autorun = run_.checked; settings.tapfire = tap.checked; settings.vibrate = vib.checked; settings.post = post.checked; settings.help = help.checked; settings.beatbuzz = buzz.checked; settings.lat = +lat.value; settings.lefty = lefty.checked; settings.btnsize = +bsz.value; settings.quality = qsel.value; applyQuality(); saveSettings(); applyUiSettings(); showLat(); if (typeof applyPost === 'function') applyPost(); setCards.forEach(c => c !== api && c.refresh()); };
   all.forEach(i => i.addEventListener('input', sync));
-  const api = {refresh(){ sens.value = settings.sens; auto.checked = settings.autofire; assist.checked = settings.assist; run_.checked = settings.autorun; tap.checked = settings.tapfire; vib.checked = settings.vibrate; post.checked = settings.post; help.checked = settings.help; buzz.checked = settings.beatbuzz; lat.value = settings.lat; lefty.checked = settings.lefty; bsz.value = settings.btnsize; showLat(); }};
+  const api = {refresh(){ sens.value = settings.sens; auto.checked = settings.autofire; assist.checked = settings.assist; run_.checked = settings.autorun; tap.checked = settings.tapfire; vib.checked = settings.vibrate; post.checked = settings.post; help.checked = settings.help; buzz.checked = settings.beatbuzz; lat.value = settings.lat; lefty.checked = settings.lefty; bsz.value = settings.btnsize; qsel.value = settings.quality || 'auto'; showLat(); }};
   showLat();
   setCards.push(api); el.appendChild(grid);
 }
@@ -1984,6 +2040,7 @@ function chapterFacts(c){
   return [
     `Zerstörte Drohnen: ${kills.length}` + (kills.length ? ` (${Object.entries(bySec).map(([l, n]) => `${n} ${l}`).join(', ')})` : ''),
     `Davon schwere Kampfdrohnen: ${kills.filter(k => k.k).length}`,
+    (E.filter(e => e.type === 'unlock').length ? 'Neue Klänge im Song freigeschaltet: ' + E.filter(e => e.type === 'unlock').map(e => INST_DE[e.i]).join(', ') : 'Keine neuen Klänge freigeschaltet') ,
     E.some(e => e.type === 'bossspawn') ? (E.some(e => e.type === 'bossdown') ? 'Der riesige Drop-Wächter, der mit dem Drop erschien, wurde im Takt zerstört' : 'Ein riesiger Drop-Wächter erschien mit dem Drop und wurde nicht besiegt') : 'Kein Drop-Wächter in diesem Kapitel',
     deaths.length ? `PULSE ist ${deaths.length} Mal zusammengebrochen und wurde von ECHO zurückgeholt: ${deaths.join(', ')}` : 'PULSE ist nie zusammengebrochen',
     `Verletzungen: ${dmg}`,
@@ -2213,6 +2270,7 @@ function updateHud(t, mi, dt, locked){
   $('#tlm').style.left = (clamp((t - chp.startT) / (chp.endT - chp.startT), 0, 1) * 100) + '%';
   $('#h-kills').textContent = run.total.kills;
   $('#combo').textContent = combo >= 3 ? `Serie ${combo}` : '';
+  if (music && music.unl){ const u = INSTS.filter(i => music.unl.has(i)).map(i => INST_DE[i]); const tx = u.length ? 'Klänge: ' + u.join(' · ') + ' (' + u.length + '/4)' : 'Klänge: 0/4 – schieße bunte Lämpchen ab'; if (tx !== $('#insts').textContent) $('#insts').textContent = tx; }
   { const bo = enemies.find(e => e.type === 2), bb = $('#bossbar'); bb.classList.toggle('on', !!bo); if (bo) bb.querySelector('i').style.width = Math.max(0, bo.hp / bo.maxhp * 100) + '%'; }
   $('#h-hp').textContent = Math.round(player.hp);
   const hpI = $('#hpb i'); hpI.style.width = player.hp + '%'; hpI.style.background = player.hp < 30 ? 'var(--hot)' : 'var(--ok)';
@@ -2293,8 +2351,10 @@ function startRun(){
     if (br) story.triggers.push({c, reqT: br.startT - 3, showT: br.startT + .3});
   });
 }
+const worldAt = c => WORLD[plan.chapters[c].style] || WORLD.def;
 function ev(type, data){ run.events.push(Object.assign({t: +music.time().toFixed(3), type}, data)); }
 function targetCount(mi){ return {intro: 1, strophe: 3, aufbau: 5, drop: 7, break: 0, bridge: 3, outro: 2}[mi.name] + (mi.name === 'break' ? 0 : mi.ch * 2); }
+function pickInst(){ const lock = INSTS.filter(i => !(music && music.unl && music.unl.has(i))); const pool_ = lock.length && Math.random() < .7 ? lock : INSTS; return pool_[Math.floor(Math.random() * pool_.length)]; }
 function spawnEnemy(type){
   const toB = routeDir(), ang = Math.atan2(toB[1], toB[0]);
   let x = 0, z = 0, ok = false;
@@ -2304,8 +2364,9 @@ function spawnEnemy(type){
     ok = !collidersAround(x, z, 3).some(b => b.maxy > 3 && x > b.minx - 1.5 && x < b.maxx + 1.5 && z > b.minz - 1.5 && z < b.maxz + 1.5);
   }
   if (!ok) return;
-  const hp0 = type === 2 ? 26 + 8 * curCh() : type ? 9 : 2;
-  enemies.push({id: nextId++, type, x, z, y: 16, hp: hp0, maxhp: hp0, cd: 1 + Math.random(), ph: Math.random()*6.28, side: Math.random() < .5 ? -1 : 1, mesh: makeDrone(type), vx: 0, vz: 0, lane: (Math.random() - .5) * 9, hold: 10 + Math.random() * 12});
+  const inst = type ? null : pickInst();
+  const wd = worldAt(curCh()), hp0 = type === 2 ? Math.round((26 + 8 * curCh()) * wd.hp) : type ? Math.round(9 * wd.hp) : Math.max(2, Math.round(2 * wd.hp * 2) / 2);
+  enemies.push({id: nextId++, type, x, z, y: 16, hp: hp0, maxhp: hp0, cd: 1 + Math.random(), ph: Math.random()*6.28, side: Math.random() < .5 ? -1 : 1, inst: inst, mesh: makeDrone(type, inst), vx: 0, vz: 0, lane: (Math.random() - .5) * 9, hold: 10 + Math.random() * 12});
 }
 function removeEnemy(e){ scene.remove(e.mesh); enemies.splice(enemies.indexOf(e), 1); }
 const eye = () => [player.x, 1.6, player.z];
@@ -2350,12 +2411,21 @@ function fire(t, auto){
       s.kills++; run.total.kills++;
       spawnBoom([hitE.x, hitE.y, hitE.z], hitE.type === 2 ? 13 : hitE.type ? 7 : 4);
       if (hitE.type === 2) bossDown(t);
+      if (hitE.inst) instKill(hitE.inst, t);
       ev('kill', {p: [+hitE.x.toFixed(2), +hitE.y.toFixed(2), +hitE.z.toFixed(2)], k: hitE.type, beat: onBeat ? 1 : 0});
       if (music && ctx && ctx.state === 'running') music.stinger(ctx.currentTime);
       vibrate([12, 30, 18]); shake = Math.max(shake, .12);
       removeEnemy(hitE);
     }
   } else if (best < 89) spawnSparks(end, false);
+}
+function instKill(inst, t){
+  if (!music || !music.unl) return;
+  if (ctx && ctx.state === 'running') music.killNote(inst, ctx.currentTime, t);
+  if (!music.unl.has(inst)){
+    music.unl.add(inst); ev('unlock', {i: inst});
+    banner('NEUER KLANG', INST_DE[inst] + ' spielt jetzt im Song mit'); bannerT = 1.8;
+  }
 }
 function bossDown(t){
   addEnergy(60, t); player.hp = Math.min(100, player.hp + 30);
@@ -2390,7 +2460,7 @@ function onSection(mi){
   const seg = mi.seg;
   if (seg.i === 0){
     applyLook(plan.chapters[seg.ch].style); buildTimeline(seg.ch); autoPath = [];
-    banner(`KAPITEL ${seg.ch + 1}`, `${STYLES[plan.chapters[seg.ch].style].name} · Ziel: ${DISTRICT[plan.chapters[seg.ch].style].name}`);
+    banner(`KAPITEL ${seg.ch + 1}`, `${STYLES[plan.chapters[seg.ch].style].name} · ${(WORLD[plan.chapters[seg.ch].style] || WORLD.def).txt} · Ziel: ${DISTRICT[plan.chapters[seg.ch].style].name}`);
     ev('chapter', {c: seg.ch});
   }
   if (seg.name === 'drop'){
@@ -2489,16 +2559,17 @@ function updateGame(t, dt){
   }
   // Gegner
   spawnCd -= dt;
-  if (spawnCd <= 0 && enemies.filter(e => !e.type).length < targetCount(mi)){ spawnEnemy(0); spawnCd = mi.name === 'drop' ? .45 : 1; }
+  if (spawnCd <= 0 && enemies.filter(e => !e.type).length < targetCount(mi)){ spawnEnemy(0); spawnCd = (mi.name === 'drop' ? .45 : 1) * worldAt(mi.ch).spawn; }
   const beatIdx = mi.seg.idx * 1000 + Math.floor(mi.inSeg / (mi.seg.stepDur * 4));
   const fireBeat = beatIdx !== lastBeatIdx; lastBeatIdx = beatIdx;
+  const bv = 12 * worldAt(mi.ch).bolt;
   for (const e of [...enemies]){
     const dx = player.x - e.x, dz = player.z - e.z, dd = Math.hypot(dx, dz) || 1;
     // Stellung halten: auf der Strecke zwischen dir und dem Signalmast
     const rd = routeDir(), hold = (e.type ? 8 : e.hold) * (.8 + .2 * Math.sin(t * .7 + e.ph));
     const gx = player.x + rd[0] * hold - rd[1] * e.lane, gz = player.z + rd[1] * hold + rd[0] * e.lane;
     const tx = gx - e.x, tz = gz - e.z, tl = Math.hypot(tx, tz) || 1;
-    const spd = (e.type ? 2.6 : 4.2) * (.75 + mi.energy * .6) * Math.min(1.6, .4 + tl / 6);
+    const spd = (e.type ? 2.6 : 4.2) * worldAt(mi.ch).spd * (.75 + mi.energy * .6) * Math.min(1.6, .4 + tl / 6);
     let vx = tx / tl, vz = tz / tl;
     if (tl < 1.5){ vx = -rd[1] * e.side * .4; vz = rd[0] * e.side * .4; if (Math.random() < .01) e.side *= -1; }
     e.vx = lerp(e.vx, vx * spd, .08); e.vz = lerp(e.vz, vz * spd, .08);
@@ -2510,7 +2581,7 @@ function updateGame(t, dt){
     else if (fireBeat && e.charging){
       e.charging = false; e.cd = e.type === 2 ? 1.25 : e.type ? 1.6 : 2.2;
       const tx = player.x - e.x, ty = 1.3 - e.y, tz = player.z - e.z, tl = Math.hypot(tx, ty, tz) || 1;
-      (e.type === 2 ? [-.42, -.21, 0, .21, .42] : e.type ? [-.2, 0, .2] : [0]).forEach(a => { const ca = Math.cos(a), sa = Math.sin(a); bolts.push({x: e.x, y: e.y - .2, z: e.z, vx: (tx*ca - tz*sa)/tl*12, vy: ty/tl*12, vz: (tx*sa + tz*ca)/tl*12, life: 4, mesh: getBolt()}); });
+      (e.type === 2 ? [-.42, -.21, 0, .21, .42] : e.type ? [-.2, 0, .2] : [0]).forEach(a => { const ca = Math.cos(a), sa = Math.sin(a); bolts.push({x: e.x, y: e.y - .2, z: e.z, vx: (tx*ca - tz*sa)/tl*bv, vy: ty/tl*bv, vz: (tx*sa + tz*ca)/tl*bv, life: 4, mesh: getBolt()}); });
     }
     e.mesh.position.set(e.x, e.y, e.z);
     animDrone(e.mesh, dt, e.vx, e.vz, Math.atan2(-dx, -dz) + Math.PI);
