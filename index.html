@@ -270,7 +270,7 @@ button:disabled{ box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 2px 0 rgba(0
   </div>
   <div class="viz" id="viz"></div>
 </header>
-<div id="topbar" style="display:flex;gap:8px;align-items:center;margin:0 0 6px;"><a id="btn-hub" href="hub/" style="flex:1;padding:8px;border-radius:12px;font-weight:700;font-size:.85rem;text-align:center;text-decoration:none;color:#04121a;background:var(--accent);">🧭 Alle Apps (Hub)</a><script>if (window.top !== window.self) document.getElementById('btn-hub').style.display = 'none';</script><button id="btn-reload" style="flex:1;padding:8px;border-radius:12px;font-weight:700;font-size:.85rem;">🔄 Neueste Version laden</button><span style="font-size:.7rem;color:var(--muted);white-space:nowrap;">Version 159</span></div>
+<div id="topbar" style="display:flex;gap:8px;align-items:center;margin:0 0 6px;"><a id="btn-hub" href="hub/" style="flex:1;padding:8px;border-radius:12px;font-weight:700;font-size:.85rem;text-align:center;text-decoration:none;color:#04121a;background:var(--accent);">🧭 Alle Apps (Hub)</a><script>if (window.top !== window.self) document.getElementById('btn-hub').style.display = 'none';</script><button id="btn-reload" style="flex:1;padding:8px;border-radius:12px;font-weight:700;font-size:.85rem;">🔄 Neueste Version laden</button><span style="font-size:.7rem;color:var(--muted);white-space:nowrap;">Version 160</span></div>
 <div class="tr">
   <button id="btn-play" class="play-btn">▶ PLAY</button>
   <button id="btn-newhit">🎲 Shuffle</button>
@@ -5795,7 +5795,7 @@ try { if (!STYLES[st.style]) setStyle('dance'); } catch (e) {}
   function pickStyle(a, alt) {
     const b = a.bpm, hot = a.rms > .06 || a.bright > 2200, R = alt ? Math.random : () => .2;
     let L; if (b < 88) L = a.minor ? ['lofi', 'trap', 'schlager'] : ['lofi', 'reggaeton']; else if (b < 108) L = a.minor ? ['afro', 'reggaeton', 'lofi'] : ['afro', 'y2020', 'reggaeton']; else if (b < 124) L = a.minor ? ['melodic', 'disco70', 'synth80'] : ['dance', 'summer', 'disco70', 'y2020']; else if (b < 140) L = hot ? (a.minor ? ['techno', 'berlin', 'y2000'] : ['y2010', 'euro90', 'dance']) : ['melodic', 'french', 'ukg']; else if (b < 165) L = hot ? ['hyper', 'phonk', 'euro90'] : ['rock50', 'hyper']; else L = ['dnb', 'ukg'];
-    L = L.filter(k => STYLES[k]); return L[Math.floor(R() * L.length)] || 'dance';
+    if (a.styles) L = a.styles; L = L.filter(k => STYLES[k]); return L[Math.floor(R() * L.length)] || 'dance';
   }
   function build(a, alt) {
     const sk = pickStyle(a, alt); try { megaHit(); } catch (e) {} setStyle(sk, false);
@@ -5804,7 +5804,7 @@ try { if (!STYLES[st.style]) setStyle('dance'); } catch (e) {}
     setPad(Math.max(.1, Math.min(.9, a.bright / 4500)), Math.max(.05, Math.min(.8, .85 - a.rms * 6))); try { newHit(); updateStatus(); renderEditor(); } catch (e) {}
     try { if (st.playing) stop(); play(); } catch (e) {}
     const KN = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'H'];
-    const r = $l('ls-res'); r.style.display = 'block'; r.textContent = 'Ich habe gehört:\n• Tempo: ca. ' + a.bpm + ' BPM\n• Tonart: ' + KN[a.key] + (a.minor ? '-Moll' : '-Dur') + ' (Sicherheit ' + Math.round(Math.max(0, a.conf) * 100) + '%)\n• Klang: ' + (a.bright > 2200 ? 'hell' : a.bright > 1300 ? 'mittel' : 'dunkel') + ', Energie ' + (a.rms > .06 ? 'hoch' : a.rms > .025 ? 'mittel' : 'niedrig') + '\n\nIch baue: ' + STYLES[st.style].name + ' in ' + SCALES[st.scaleIdx].name + ', ' + a.bpm + ' BPM.\nDie Melodie ist neu, nichts wird kopiert.'; $l('ls-again').style.display = 'block';
+    const r = $l('ls-res'); r.style.display = 'block'; const man = a.conf === 1; r.textContent = (man ? 'Deine Angaben:' : 'Ich habe gehört:') + '\n• Tempo: ca. ' + a.bpm + ' BPM\n• Tonart: ' + KN[a.key] + (a.minor ? '-Moll' : '-Dur') + (man ? '' : ' (Sicherheit ' + Math.round(Math.max(0, a.conf) * 100) + '%)\n• Klang: ' + (a.bright > 2200 ? 'hell' : a.bright > 1300 ? 'mittel' : 'dunkel') + ', Energie ' + (a.rms > .06 ? 'hoch' : a.rms > .025 ? 'mittel' : 'niedrig')) + '\n\nIch baue: ' + STYLES[st.style].name + ' in ' + SCALES[st.scaleIdx].name + ', ' + a.bpm + ' BPM.\nDie Melodie ist neu, nichts wird kopiert.'; $l('ls-again').style.display = 'block';
   }
   let last = null, busy = false;
   async function listen() {
@@ -5823,11 +5823,40 @@ try { if (!STYLES[st.style]) setStyle('dance'); } catch (e) {}
     } catch (e) { r.textContent = 'Mikrofon nicht erlaubt oder nicht vorhanden.'; try { s && s.getTracks().forEach(t => t.stop()); } catch (x) {} }
     busy = false; $l('ls-go').disabled = false;
   }
-  window.__lausch = { analyze, build, open: () => root.classList.add('on') };
+  window.__lausch = { analyze, build, buildFrom: a => { build(a, true); document.getElementById('ls').classList.add('on'); }, open: () => root.classList.add('on') };
   $l('ls-go').onclick = listen; $l('ls-again').onclick = () => { if (last) build(last, true); }; $l('ls-x').onclick = () => root.classList.remove('on');
   const open = () => { $l('ls-bar').style.width = '0'; root.classList.add('on'); };
   const row = document.getElementById('st-row'); if (row) { const b = document.createElement('button'); b.textContent = '🎧 Lauschen & ähnlich bauen'; b.onclick = open; row.appendChild(b); }
   const hs = document.querySelector('#hs .row:last-child'); if (hs) { const b = document.createElement('button'); b.textContent = '🎧 Ähnlich zu Musik, die läuft'; b.onclick = () => { document.getElementById('hs').classList.remove('on'); open(); }; hs.appendChild(b); }
+})();
+
+/* ---------- v160: Aktuelle Charts (recherchiert) → ähnlichen Song bauen ---------- */
+(function charts() {
+  const L = window.__lausch; if (!L) return;
+  const GEN = { Auto: null, Pop: ['dance', 'y2020', 'hyper', 'summer'], Country: ['western', 'rock50', 'schlager'], 'Hip-Hop': ['trap', 'phonk'], Latin: ['reggaeton', 'afro'], Dance: ['techno', 'melodic', 'summer', 'french'], Rock: ['rock50', 'euro90'], Ballade: ['lofi', 'schlager'] };
+  const CH = [['Choosin’ Texas', 'Ella Langley', 112, 1, false, 'Country', true], ['Boston', 'Stella Lefty', 0, 0, false, 'Auto', false], ['Dracula', 'Tame Impala & JENNIE', 0, 0, false, 'Auto', false], ['Housewife', 'Tate McRae', 133, 8, true, 'Pop', true], ['Stupid Song', 'Olivia Rodrigo', 0, 0, false, 'Pop', false], ['BbY WOW', 'Karol G, Judeline & rusowsky', 0, 0, false, 'Latin', false], ['Nicole Kidman', 'ADELA', 0, 0, false, 'Auto', false], ['Hate That I Made You Love Me', 'Ariana Grande', 0, 0, false, 'Pop', false], ['Been By Now', 'Morgan Wallen', 0, 0, false, 'Country', false], ['Patient Zero', 'Taylor Swift', 0, 0, false, 'Pop', false]];
+  const KN = ['C', 'C♯/D♭', 'D', 'D♯/E♭', 'E', 'F', 'F♯/G♭', 'G', 'G♯/A♭', 'A', 'A♯/B♭', 'H'];
+  const css = document.createElement('style');
+  css.textContent = `#ch{position:fixed;inset:0;z-index:100003;background:rgba(3,4,10,.985);display:none;overflow:auto} #ch.on{display:block} #ch .box{max-width:560px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) 14px 40px}
+  #ch .it{border:1px solid #232b45;border-radius:14px;padding:10px 12px;background:#0b0f1c;margin:8px 0} #ch .it b{display:block} #ch .it small{color:#7d8bb0;display:block;margin:2px 0 6px}
+  #ch select,#ch input{min-height:40px;border-radius:10px;background:#151b2b;color:#fff;border:1px solid #2f3852;padding:0 8px;font-size:.85rem;max-width:100%} #ch input{width:76px}
+  #ch button{min-height:42px;border-radius:12px;border:1px solid #2f3852;background:#151b2b;color:#fff;padding:0 12px;font-size:.86rem} #ch button.go{background:#00e5ff;color:#06121a;font-weight:700}
+  #ch .rw{display:flex;gap:6px;flex-wrap:wrap;align-items:center}`;
+  document.head.appendChild(css);
+  const root = document.createElement('div'); root.id = 'ch'; document.body.appendChild(root);
+  const opts = (arr, v) => arr.map((x, i) => '<option value="' + (Array.isArray(arr) ? i : x) + '"' + (i === v ? ' selected' : '') + '>' + x + '</option>').join('');
+  root.innerHTML = '<div class="box"><h2 style="margin:4px 0">🌐 Aktuelle Charts</h2><p style="color:#7d8bb0;font-size:.8rem;margin:0 0 8px">Quelle: Billboard Hot 100 (Stand 21.11.2026, per Internet-Recherche). Tempo und Tonart habe ich nur dort eingetragen, wo ich sie auf einer Seite gefunden habe (✔). Bei den anderen trägst du sie selbst ein, oder lässt Musify per 🎧 zuhören. Es entsteht immer ein <b>neuer</b> Song im ähnlichen Stil, nichts wird kopiert.</p><div id="ch-list"></div>'
+    + '<div class="it"><b>✏️ Eigener Song</b><small>Tempo und Tonart kennst du? Trag sie ein.</small><div class="rw" id="ch-own"></div></div><div class="rw" style="margin-top:12px"><button id="ch-x" style="flex:1">✕ Schließen</button></div></div>';
+  const row = (id, bpm, key, minor, gen) => '<input type="number" min="60" max="200" value="' + (bpm || 120) + '" id="' + id + '-b" aria-label="BPM"> <select id="' + id + '-k">' + KN.map((k, i) => '<option value="' + i + '"' + (i === key ? ' selected' : '') + '>' + k + '</option>').join('') + '</select> <select id="' + id + '-m"><option value="0"' + (minor ? '' : ' selected') + '>Dur</option><option value="1"' + (minor ? ' selected' : '') + '>Moll</option></select> <select id="' + id + '-g">' + Object.keys(GEN).map(g => '<option' + (g === gen ? ' selected' : '') + '>' + g + '</option>').join('') + '</select> <button class="go" data-i="' + id + '">🎼 Ähnlich bauen</button>';
+  const $c = id => document.getElementById(id);
+  const list = $c('ch-list'); CH.forEach((c, i) => { const d = document.createElement('div'); d.className = 'it'; d.innerHTML = '<b>' + (i + 1) + '. ' + c[0] + '</b><small>' + c[1] + (c[6] ? ' · ✔ Tempo/Tonart geprüft' : ' · Tempo/Tonart bitte selbst eintragen') + '</small><div class="rw">' + row('c' + i, c[2], c[3], c[4], c[5]) + '</div>'; list.appendChild(d); });
+  $c('ch-own').innerHTML = row('co', 120, 9, true, 'Auto');
+  root.querySelectorAll('button.go').forEach(b => b.onclick = () => { const id = b.dataset.i, bpm = +$c(id + '-b').value, key = +$c(id + '-k').value, minor = $c(id + '-m').value === '1', g = $c(id + '-g').value; root.classList.remove('on'); window.__lausch.buildFrom({ bpm, key, minor, conf: 1, bright: 1800, rms: .05, styles: GEN[g] }); });
+  $c('ch-x').onclick = () => root.classList.remove('on');
+  const open = () => root.classList.add('on');
+  const rowEl = document.getElementById('st-row'); if (rowEl) { const b = document.createElement('button'); b.textContent = '🌐 Aktuelle Charts'; b.onclick = open; rowEl.appendChild(b); }
+  const hs = document.querySelector('#hs .row:last-child'); if (hs) { const b = document.createElement('button'); b.textContent = '🌐 Aktuelle Charts'; b.onclick = () => { document.getElementById('hs').classList.remove('on'); open(); }; hs.appendChild(b); }
+  window.__charts = { open };
 })();
 
 </script>
