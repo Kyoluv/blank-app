@@ -270,7 +270,7 @@ button:disabled{ box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 2px 0 rgba(0
   </div>
   <div class="viz" id="viz"></div>
 </header>
-<div id="topbar" style="display:flex;gap:8px;align-items:center;margin:0 0 6px;"><a id="btn-hub" href="hub/" style="flex:1;padding:8px;border-radius:12px;font-weight:700;font-size:.85rem;text-align:center;text-decoration:none;color:#04121a;background:var(--accent);">🧭 Alle Apps (Hub)</a><script>if (window.top !== window.self) document.getElementById('btn-hub').style.display = 'none';</script><button id="btn-reload" style="flex:1;padding:8px;border-radius:12px;font-weight:700;font-size:.85rem;">🔄 Neueste Version laden</button><span style="font-size:.7rem;color:var(--muted);white-space:nowrap;">Version 155</span></div>
+<div id="topbar" style="display:flex;gap:8px;align-items:center;margin:0 0 6px;"><a id="btn-hub" href="hub/" style="flex:1;padding:8px;border-radius:12px;font-weight:700;font-size:.85rem;text-align:center;text-decoration:none;color:#04121a;background:var(--accent);">🧭 Alle Apps (Hub)</a><script>if (window.top !== window.self) document.getElementById('btn-hub').style.display = 'none';</script><button id="btn-reload" style="flex:1;padding:8px;border-radius:12px;font-weight:700;font-size:.85rem;">🔄 Neueste Version laden</button><span style="font-size:.7rem;color:var(--muted);white-space:nowrap;">Version 156</span></div>
 <div class="tr">
   <button id="btn-play" class="play-btn">▶ PLAY</button>
   <button id="btn-newhit">🎲 Shuffle</button>
@@ -5450,7 +5450,7 @@ try { if (!STYLES[st.style]) setStyle('dance'); } catch (e) {}
       const m = document.createElement('div'); m.id = 'ob-msg'; body.appendChild(m); const r = $o('rev-msg'), bi = $o('bd-info'); m.textContent = (r && r.textContent) || (bi && bi.textContent) || '';
     } else if (tab === 'mehr') {
       row('Song & Projekt', grid(btn('🎼 Song abspielen', click('btn-song')), btn('💾 Speichern …', () => { O.close(); try { setTab('save'); } catch (e) {} }), btn('🎤 Stimme …', () => { O.close(); try { setTab('voice'); } catch (e) {} }), btn('✏️ Melodie …', () => { O.close(); try { setTab('mel'); } catch (e) {} })));
-      row('Ansicht', grid(btn('☰ Klassische Ansicht', () => { lsSet('musify-home', 'classic'); O.close(); }), btn('🟢 Orbit als Start', () => { lsSet('musify-home', 'orbit'); const m = $o('ob-msg'); if (m) m.textContent = 'Orbit ist jetzt dein Startbildschirm.'; }, lsGet('musify-home') !== 'classic')));
+      row('Ansicht', grid(btn('☰ Klassische Ansicht', () => { lsSet('musify-home', 'classic'); lsSet('musify-start', 'classic'); O.close(); }), btn('🟢 Orbit als Start', () => { lsSet('musify-home', 'orbit'); lsSet('musify-start', 'classic'); const m = $o('ob-msg'); if (m) m.textContent = 'Orbit ist jetzt dein Startbildschirm.'; }, lsGet('musify-home') !== 'classic')));
       const m = document.createElement('div'); m.id = 'ob-msg'; body.appendChild(m);
     }
   }
@@ -5458,7 +5458,7 @@ try { if (!STYLES[st.style]) setStyle('dance'); } catch (e) {}
   setInterval(() => { if (O.ORB.open && tab === 'labor') { const m = $o('ob-msg'), r = $o('rev-msg'), bi = $o('bd-info'); if (m) m.textContent = (r && r.textContent) || (bi && bi.textContent) || ''; } }, 700);
   addEventListener('resize', () => { if (O.ORB.open) render(); });
   O.onopen = render;
-  const home = lsGet('musify-home') !== 'classic' && location.hash !== '#classic';
+  const home = lsGet('musify-home') === 'orbit' && location.hash !== '#classic';
   if (home) { try { endTour(); } catch (e) {} setTimeout(() => O.open(), 150); }
 })();
 
@@ -5563,7 +5563,7 @@ try { if (!STYLES[st.style]) setStyle('dance'); } catch (e) {}
   const ob = document.getElementById('ob-top'); if (ob) { const b = document.createElement('button'); b.textContent = '🌊 Welt'; b.onclick = () => { if (window.__orbit) window.__orbit.close(); open(); }; ob.appendChild(b); }
   const fab = document.createElement('button'); fab.textContent = '🌊'; fab.title = 'Klangwelt'; fab.style.cssText = 'position:fixed;right:62px;top:max(10px,env(safe-area-inset-top));z-index:9000;width:46px;height:46px;border-radius:23px;border:1px solid #2f3852;background:rgba(20,26,45,.9);color:#fff;font-size:1.3rem'; fab.onclick = open; document.body.appendChild(fab);
   window.__welt = { W_, open, close, note, fire };
-  if (lsGet('musify-start') !== 'orbit' && location.hash !== '#classic' && lsGet('musify-home') !== 'classic') setTimeout(open, 500);
+  if (lsGet('musify-start') === 'welt' && location.hash !== '#classic') setTimeout(open, 500);
   if (location.hash === '#welt') setTimeout(open, 500);
 })();
 
