@@ -270,7 +270,7 @@ button:disabled{ box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 2px 0 rgba(0
   </div>
   <div class="viz" id="viz"></div>
 </header>
-<div id="topbar" style="display:flex;gap:8px;align-items:center;margin:0 0 6px;"><a id="btn-hub" href="hub/" style="flex:1;padding:8px;border-radius:12px;font-weight:700;font-size:.85rem;text-align:center;text-decoration:none;color:#04121a;background:var(--accent);">🧭 Alle Apps (Hub)</a><script>if (window.top !== window.self) document.getElementById('btn-hub').style.display = 'none';</script><button id="btn-reload" style="flex:1;padding:8px;border-radius:12px;font-weight:700;font-size:.85rem;">🔄 Neueste Version laden</button><span style="font-size:.7rem;color:var(--muted);white-space:nowrap;">Version 152</span></div>
+<div id="topbar" style="display:flex;gap:8px;align-items:center;margin:0 0 6px;"><a id="btn-hub" href="hub/" style="flex:1;padding:8px;border-radius:12px;font-weight:700;font-size:.85rem;text-align:center;text-decoration:none;color:#04121a;background:var(--accent);">🧭 Alle Apps (Hub)</a><script>if (window.top !== window.self) document.getElementById('btn-hub').style.display = 'none';</script><button id="btn-reload" style="flex:1;padding:8px;border-radius:12px;font-weight:700;font-size:.85rem;">🔄 Neueste Version laden</button><span style="font-size:.7rem;color:var(--muted);white-space:nowrap;">Version 153</span></div>
 <div class="tr">
   <button id="btn-play" class="play-btn">▶ PLAY</button>
   <button id="btn-newhit">🎲 Shuffle</button>
@@ -5321,8 +5321,8 @@ try { if (!STYLES[st.style]) setStyle('dance'); } catch (e) {}
   #ob-top{position:absolute;left:0;right:0;top:0;padding:max(8px,env(safe-area-inset-top)) 10px 6px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;z-index:2}
   #ob-top button,#ob-top select{min-height:42px;min-width:42px;border-radius:21px;border:1px solid #2f3852;background:rgba(20,26,45,.85);color:#fff;font-size:.85rem;padding:0 12px}
   #ob-top button.sel{background:#00e5ff;color:#06121a}
-  #ob-hint{position:absolute;left:0;right:0;bottom:max(10px,env(safe-area-inset-bottom));text-align:center;font-size:.75rem;color:#7d8bb0;z-index:2;pointer-events:none}
-  #ob-name{position:absolute;left:0;right:0;bottom:36px;text-align:center;font-size:.95rem;color:#cfe;z-index:2;pointer-events:none;text-shadow:0 0 12px #000}`;
+  #ob-hint{display:none;position:absolute;left:0;right:0;bottom:max(10px,env(safe-area-inset-bottom));text-align:center;font-size:.75rem;color:#7d8bb0;z-index:2;pointer-events:none}
+  #ob-name{position:absolute;left:0;right:0;top:58px;text-align:center;font-size:.95rem;color:#cfe;z-index:2;pointer-events:none;text-shadow:0 0 12px #000}`;
   document.head.appendChild(css);
   const root = document.createElement('div'); root.id = 'orbit';
   root.innerHTML = '<canvas></canvas><div id="ob-top"><button id="ob-x">✕</button><button id="ob-pl">▶</button><button id="ob-bm">−</button><button id="ob-bp">+</button><button id="ob-s1">◀</button><button id="ob-s2">▶</button><button id="ob-eu">🎲 Euklid</button><select id="ob-pre"></select><button id="ob-en">∞</button><button id="ob-nm">⏏ Normal</button></div><div id="ob-name"></div><div id="ob-hint">Ringe antippen und ziehen = Töne setzen · Mitte ziehen = Energie &amp; Klang · jeder Ring darf eine andere Länge haben</div>';
@@ -5343,7 +5343,7 @@ try { if (!STYLES[st.style]) setStyle('dance'); } catch (e) {}
   };
   /* Zeichnen */
   let W = 0, H = 0, cx = 0, cy = 0, R = 0, raf = 0, dpr = 1;
-  function size() { dpr = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; cx = W / 2; cy = H / 2 + 14; R = Math.min(W, H - 150) / 2 - 8; ringW = R * .13; padR = R * .22; g.setTransform(dpr, 0, 0, dpr, 0, 0); }
+  function size() { dpr = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; const pr = (window.__orbit && window.__orbit.panelRect) ? window.__orbit.panelRect() : { wide: false, pw: 0, ph: 0 }; if (pr.wide) { cx = (W - pr.pw - 10) / 2; cy = H / 2 + 24; R = Math.min(W - pr.pw - 10, H - 150) / 2 - 8; } else { const tb = (document.getElementById('ob-top') || {}).offsetHeight || 52, T = tb + 28, avail = H - T - pr.ph - 20; R = Math.min(W - 16, avail) / 2 - 4; cx = W / 2; cy = T + avail / 2; const nm = document.getElementById('ob-name'); if (nm) nm.style.top = (tb + 2) + 'px'; } ringW = R * .13; padR = R * .22; g.setTransform(dpr, 0, 0, dpr, 0, 0); }
   const ringR = i => [R, R * .84, R * .68, R * .52, R * .36][i]; let ringW = 0, padR = 0;
   function curStep(k) { if (!ctx || !st.playing) return -1; const dur0 = 60 / st.bpm / 4, f = stepN - (nextT - ctx.currentTime) / dur0; return ((Math.floor(f) % ORB.len[k]) + ORB.len[k]) % ORB.len[k]; }
   let frameN = 0;
@@ -5376,7 +5376,7 @@ try { if (!STYLES[st.style]) setStyle('dance'); } catch (e) {}
   const up = () => { paint = null; padDrag = false; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
   function padMove(e) { const dx = (e.clientX - cx) / (padR * 1.5) + .5, dy = (e.clientY - cy) / (padR * 1.5) + .5; setPad(Math.max(0, Math.min(1, dx)), Math.max(0, Math.min(1, dy))); }
   /* Knöpfe */
-  function open() { ORB.open = true; root.classList.add('on'); size(); loadPatsIfNew(); cancelAnimationFrame(raf); draw(); paintBtns(); }
+  function open() { ORB.open = true; root.classList.add('on'); size(); loadPatsIfNew(); cancelAnimationFrame(raf); draw(); paintBtns(); if (window.__orbit && window.__orbit.onopen) window.__orbit.onopen(); }
   let firstLoad = true; function loadPatsIfNew() { if (firstLoad) { loadPats(); firstLoad = false; } ORB.on = true; }
   function close() { ORB.open = false; root.classList.remove('on'); cancelAnimationFrame(raf); }
   function paintBtns() { $o('ob-pl').textContent = st.playing ? '■' : '▶'; $o('ob-en').classList.toggle('sel', !!document.getElementById('en-on') && document.getElementById('en-on').classList.contains('sel')); }
@@ -5398,7 +5398,68 @@ try { if (!STYLES[st.style]) setStyle('dance'); } catch (e) {}
   const rev = document.querySelector('#c-rev .cbody'); if (rev) rev.insertBefore(mk(), rev.firstChild);
   const fab = document.createElement('button'); fab.textContent = '🌌'; fab.title = 'Orbit-Ansicht'; fab.style.cssText = 'position:fixed;right:10px;top:max(10px,env(safe-area-inset-top));z-index:9000;width:46px;height:46px;border-radius:23px;border:1px solid #2f3852;background:rgba(20,26,45,.9);color:#fff;font-size:1.3rem'; fab.addEventListener('click', open); document.body.appendChild(fab);
   if (location.hash === '#orbit') setTimeout(open, 600);
-  window.__orbit = { ORB, open, close, euclid, setLens };
+  window.__orbit = { ORB, open, close, euclid, setLens, reload: loadPats, relayout: () => { size(); } };
+})();
+
+/* ---------- v153: Orbit wird die Startansicht (Hauptbildschirm) mit Seitenpanel ---------- */
+(function orbitHome() {
+  const O = window.__orbit; if (!O) return; const $o = id => document.getElementById(id), root = $o('orbit');
+  const css = document.createElement('style');
+  css.textContent = `#ob-panel{position:absolute;z-index:2;display:flex;flex-direction:column;background:rgba(10,13,26,.92);border:1px solid #232b45;border-radius:18px;overflow:hidden}
+  #ob-dock{display:flex;gap:4px;padding:6px;border-bottom:1px solid #232b45;flex-wrap:wrap}
+  #ob-dock button{flex:1;min-height:40px;border-radius:12px;border:1px solid #2f3852;background:#151b2b;color:#fff;font-size:.8rem;padding:0 6px}
+  #ob-dock button.sel{background:#00e5ff;color:#06121a;font-weight:700}
+  #ob-body{flex:1;overflow:auto;padding:10px;-webkit-overflow-scrolling:touch}
+  #ob-body .g{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:6px}
+  #ob-body button{min-height:42px;border-radius:12px;border:1px solid #2f3852;background:#151b2b;color:#fff;font-size:.82rem;padding:4px 8px}
+  #ob-body button.sel{background:#00e5ff;color:#06121a;font-weight:700}
+  #ob-body h5{margin:12px 0 6px;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:#7d8bb0}
+  #ob-body label{display:flex;align-items:center;gap:8px;font-size:.82rem;margin:8px 0;color:#cfe}
+  #ob-body label span{width:70px;flex:none} #ob-body input[type=range]{flex:1;min-height:34px}
+  #ob-msg{font-size:.78rem;color:#9ff3b8;margin-top:8px;min-height:1.2em}`;
+  document.head.appendChild(css);
+  const panel = document.createElement('div'); panel.id = 'ob-panel'; panel.innerHTML = '<div id="ob-dock"></div><div id="ob-body"></div>'; root.appendChild(panel);
+  const TABS = [['stil', '🎧 Stil'], ['mix', '🎚 Mix'], ['labor', '🧬 Labor'], ['mehr', '☰ Mehr']]; let tab = 'stil'; const dock = $o('ob-dock'), body = $o('ob-body');
+  TABS.forEach(([k, n]) => { const b = document.createElement('button'); b.textContent = n; b.dataset.k = k; b.onclick = () => { tab = (tab === k && !wide()) ? '' : k; render(); }; dock.appendChild(b); });
+  const wide = () => innerWidth > innerHeight * 1.25;
+  function layout() { const W = innerWidth, H = innerHeight; if (wide()) { const pw = Math.min(440, W * .38); Object.assign(panel.style, { left: 'auto', right: '10px', top: '62px', bottom: '10px', width: pw + 'px', height: 'auto' }); } else { const ph = tab ? Math.max(220, H * .42) : 52; Object.assign(panel.style, { left: '10px', right: '10px', top: 'auto', bottom: '10px', width: 'auto', height: ph + 'px' }); } O.relayout && O.relayout(); }
+  const sy = (k, def) => { const s = document.createElement('button'); s.textContent = def.name; if (k === st.style) s.classList.add('sel'); s.onclick = () => { setStyle(k, false); O.reload(); render(); }; return s; };
+  const proxy = (id, label, cls) => { const src = $o(id); const b = document.createElement('button'); const paint = () => { if (!src) return; b.textContent = label + ': ' + ((src.textContent || '').replace(/^.*?:\s*/, '')); b.classList.toggle('sel', src.classList.contains('sel') || /an$|An$|∞ An/.test(src.textContent.trim())); }; b.onclick = () => { if (src) { src.click(); setTimeout(() => { paint(); }, 150); } }; paint(); return b; };
+  const row = (t, el) => { const h = document.createElement('h5'); h.textContent = t; body.appendChild(h); body.appendChild(el); };
+  const grid = (...bs) => { const g = document.createElement('div'); g.className = 'g'; bs.forEach(b => g.appendChild(b)); return g; };
+  const btn = (t, f, sel) => { const b = document.createElement('button'); b.textContent = t; if (sel) b.classList.add('sel'); b.onclick = f; return b; };
+  const sld = (t, min, max, val, f) => { const l = document.createElement('label'), s = document.createElement('span'); s.textContent = t; const i = document.createElement('input'); i.type = 'range'; i.min = min; i.max = max; i.step = 1; i.value = val; i.oninput = () => f(+i.value); l.append(s, i); return l; };
+  const click = id => () => { const e = $o(id); if (e) e.click(); setTimeout(render, 200); };
+  function render() {
+    dock.querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.dataset.k === tab)); body.textContent = ''; panel.style.display = 'flex'; layout(); body.style.display = tab ? 'block' : 'none';
+    if (tab === 'stil') {
+      const ks = Object.keys(STYLES).filter(k => !/^x_/.test(k)), hy = Object.keys(STYLES).filter(k => /^x_/.test(k) && k !== 'x_hum' && k !== 'x_endless');
+      row('Alle Stile', grid(...ks.map(k => sy(k, STYLES[k])))); if (hy.length) row('Deine Misch-Stile 🧬', grid(...hy.map(k => sy(k, STYLES[k]))));
+    } else if (tab === 'mix') {
+      const wrap = document.createElement('div');
+      wrap.append(sld('Tempo', 60, 200, Math.round(st.bpm), v => { st.bpm = v; const s = $o('bpm-slider'); if (s) s.value = v; const l = $o('bpm-val'); if (l) l.textContent = v; }),
+        sld('Energie', 0, 100, Math.round((1 - (st.py == null ? .5 : st.py)) * 100), v => setPad(st.px == null ? .5 : st.px, 1 - v / 100)),
+        sld('Klang', 0, 100, Math.round((st.px == null ? .5 : st.px) * 100), v => setPad(v / 100, st.py == null ? .5 : st.py)));
+      body.appendChild(wrap);
+      row('Schnell', grid(btn('🎲 Neuer Hit', () => { newHit(); O.reload(); render(); }), btn('⭐ Voll-Hit', click('btn-fullhit')), btn(st.chill ? '🧊 Chill an' : '🧊 Chill aus', () => { setChill(!st.chill); render(); }, st.chill), btn('🎹 Autom. DJ', click('btn-autodj'))));
+    } else if (tab === 'labor') {
+      row('Stil-Gene', grid(btn('🎲 Zufällig kreuzen', click('rv-rand')), btn('💾 Behalten', click('rv-keep'))));
+      row('Endlos', grid(proxy('en-on', '∞ Endlos'), btn('⚡ Jetzt wandeln', click('en-now'))));
+      row('Körper', grid(proxy('bd-tilt', '📱 Neigen'), proxy('bd-clap', '👏 Klatschen'), proxy('bd-cam', '📷 Bewegung')));
+      row('Summen / Klopfen', grid(btn('🎤 5 Sek. aufnehmen', click('hm-rec')), proxy('hm-lock', '🔒 Melodie')));
+      const m = document.createElement('div'); m.id = 'ob-msg'; body.appendChild(m); const r = $o('rev-msg'), bi = $o('bd-info'); m.textContent = (r && r.textContent) || (bi && bi.textContent) || '';
+    } else if (tab === 'mehr') {
+      row('Song & Projekt', grid(btn('🎼 Song abspielen', click('btn-song')), btn('💾 Speichern …', () => { O.close(); try { setTab('save'); } catch (e) {} }), btn('🎤 Stimme …', () => { O.close(); try { setTab('voice'); } catch (e) {} }), btn('✏️ Melodie …', () => { O.close(); try { setTab('mel'); } catch (e) {} })));
+      row('Ansicht', grid(btn('☰ Klassische Ansicht', () => { lsSet('musify-home', 'classic'); O.close(); }), btn('🟢 Orbit als Start', () => { lsSet('musify-home', 'orbit'); const m = $o('ob-msg'); if (m) m.textContent = 'Orbit ist jetzt dein Startbildschirm.'; }, lsGet('musify-home') !== 'classic')));
+      const m = document.createElement('div'); m.id = 'ob-msg'; body.appendChild(m);
+    }
+  }
+  O.render = render; O.panelRect = () => { const w = wide(); return { wide: w, pw: w ? Math.min(440, innerWidth * .38) : 0, ph: w ? 0 : (tab ? Math.max(220, innerHeight * .42) : 52) }; };
+  setInterval(() => { if (O.ORB.open && tab === 'labor') { const m = $o('ob-msg'), r = $o('rev-msg'), bi = $o('bd-info'); if (m) m.textContent = (r && r.textContent) || (bi && bi.textContent) || ''; } }, 700);
+  addEventListener('resize', () => { if (O.ORB.open) render(); });
+  O.onopen = render;
+  const home = lsGet('musify-home') !== 'classic' && location.hash !== '#classic';
+  if (home) { try { endTour(); } catch (e) {} setTimeout(() => O.open(), 150); }
 })();
 
 </script>
