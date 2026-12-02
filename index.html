@@ -270,7 +270,7 @@ button:disabled{ box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 2px 0 rgba(0
   </div>
   <div class="viz" id="viz"></div>
 </header>
-<div id="topbar" style="display:flex;gap:8px;align-items:center;margin:0 0 6px;"><a id="btn-hub" href="hub/" style="flex:1;padding:8px;border-radius:12px;font-weight:700;font-size:.85rem;text-align:center;text-decoration:none;color:#04121a;background:var(--accent);">🧭 Alle Apps (Hub)</a><script>if (window.top !== window.self) document.getElementById('btn-hub').style.display = 'none';</script><button id="btn-reload" style="flex:1;padding:8px;border-radius:12px;font-weight:700;font-size:.85rem;">🔄 Neueste Version laden</button><span style="font-size:.7rem;color:var(--muted);white-space:nowrap;">Version 148</span></div>
+<div id="topbar" style="display:flex;gap:8px;align-items:center;margin:0 0 6px;"><a id="btn-hub" href="hub/" style="flex:1;padding:8px;border-radius:12px;font-weight:700;font-size:.85rem;text-align:center;text-decoration:none;color:#04121a;background:var(--accent);">🧭 Alle Apps (Hub)</a><script>if (window.top !== window.self) document.getElementById('btn-hub').style.display = 'none';</script><button id="btn-reload" style="flex:1;padding:8px;border-radius:12px;font-weight:700;font-size:.85rem;">🔄 Neueste Version laden</button><span style="font-size:.7rem;color:var(--muted);white-space:nowrap;">Version 149</span></div>
 <div class="tr">
   <button id="btn-play" class="play-btn">▶ PLAY</button>
   <button id="btn-newhit">🎲 Shuffle</button>
@@ -4944,6 +4944,86 @@ try { if (!STYLES[st.style]) setStyle('dance'); } catch (e) {}
   paintRec(); apply();
   let tmr = null; new MutationObserver(() => { clearTimeout(tmr); tmr = setTimeout(() => { apply(); paintRec(); }, 250); }).observe(document.body, { childList: true });
   setTimeout(apply, 1200);
+})();
+
+/* ---------- v149: Layout-Ansichten (1 Mischpult, 2 Wisch-Seiten, 3 Studio, 4 Schubladen) ---------- */
+(function layouts() {
+  const css = document.createElement('style');
+  css.textContent = `
+  /* 1 Mischpult: alles sichtbar, in Spalten */
+  body[data-lay=pult] .card.th { display: block !important; }
+  body[data-lay=pult] .sec.th { display: block !important; }
+  body[data-lay=pult] .sg.th { display: block !important; }
+  body[data-lay=pult] .sg { display: block !important; columns: 3 320px; column-gap: 12px; }
+  body[data-lay=pult] .sgc { display: contents !important; }
+  body[data-lay=pult] .sg .card { break-inside: avoid; margin-bottom: 10px; }
+  body[data-lay=pult] #tabs button { pointer-events: auto; }
+  /* 2 Wisch-Seiten */
+  @keyframes swl { from { opacity: 0; transform: translateX(46px); } to { opacity: 1; transform: none; } }
+  @keyframes swr { from { opacity: 0; transform: translateX(-46px); } to { opacity: 1; transform: none; } }
+  body.sw-l .card:not(.th), body.sw-l .sec:not(.th) { animation: swl .26s ease-out; }
+  body.sw-r .card:not(.th), body.sw-r .sec:not(.th) { animation: swr .26s ease-out; }
+  /* 3 Studio: lange Fader statt Knöpfe, Regler immer sichtbar */
+  body[data-lay=studio] .kgrid { display: none !important; }
+  body[data-lay=studio] #c-sliders .mixgrid { display: grid !important; grid-template-columns: minmax(110px, 170px) 1fr; gap: 10px 14px; align-items: center; }
+  body[data-lay=studio] #c-sliders.off { display: block !important; }
+  body[data-lay=studio] #c-sliders input[type=range] { height: 36px; }
+  body[data-lay=studio] #c-sliders label { font-weight: 700; }
+  /* 4 Schubladen: großes Spielfeld, Inhalt als Blatt von unten */
+  body[data-lay=schub] .sec { display: none !important; }
+  body[data-lay=schub] .sg:not(.th) { position: fixed; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom,0px) + 138px); max-height: 56vh; overflow-y: auto; z-index: 35; background: #0f131d; border-top: 2px solid var(--accent); padding: 12px; border-radius: 18px 18px 0 0; box-shadow: 0 -12px 30px rgba(0,0,0,.65); transition: transform .25s, opacity .25s; display: block !important; columns: auto; }
+  body[data-lay=schub].sheetoff .sg { transform: translateY(110%); opacity: 0; pointer-events: none; visibility: hidden; }
+  body[data-lay=schub] #padhost { display: block; }
+  #padhost { display: none; margin: 6px 0; }
+  #laybar { display: flex; gap: 5px; flex-wrap: wrap; }
+  #laybar button { min-height: 38px; padding: 0 10px; font-size: .78rem; }
+  `;
+  document.head.appendChild(css);
+  const LAYS = [['tabs', 'Reiter'], ['pult', '1 Mischpult'], ['wisch', '2 Wisch'], ['studio', '3 Studio'], ['schub', '4 Schubladen']];
+  let lay = lsGet('musify-lay'); if (!LAYS.some(l => l[0] === lay)) lay = 'tabs';
+  let sheetOff = true;
+  const host = document.createElement('div'); host.id = 'padhost'; (document.getElementById('recent') || document.body.firstChild).after(host);
+  let padInfo = null;
+  function padOn() {
+    const c = document.getElementById('c-pad'); if (!c || padInfo) return;
+    padInfo = { parent: c.parentNode, next: c.nextSibling, tab: c.dataset.tab, pro: c.classList.contains('pro'), off: c.classList.contains('off') };
+    delete c.dataset.tab; c.classList.remove('pro', 'off', 'th', 'shut'); host.appendChild(c); window.dispatchEvent(new Event('resize'));
+  }
+  function padOff() {
+    const c = document.getElementById('c-pad'); if (!c || !padInfo) return;
+    c.dataset.tab = padInfo.tab; if (padInfo.pro) c.classList.add('pro'); padInfo.parent.insertBefore(c, padInfo.next); padInfo = null; try { applyView(); } catch (e) {} window.dispatchEvent(new Event('resize'));
+  }
+  function paint() {
+    document.body.dataset.lay = lay; document.body.classList.toggle('sheetoff', lay === 'schub' && sheetOff);
+    if (lay === 'schub') padOn(); else padOff();
+    document.querySelectorAll('#laybar button').forEach(b => b.classList.toggle('sel', b.dataset.l === lay));
+  }
+  const _st = setTab;
+  setTab = function (t) {
+    const old = UI.tab;
+    if (lay === 'schub') { if (UI.tab === t && !sheetOff) { sheetOff = true; paint(); return; } sheetOff = false; }
+    _st(t);
+    if (lay === 'wisch') { const d = TABS.indexOf(t) - TABS.indexOf(old); document.body.classList.remove('sw-l', 'sw-r'); void document.body.offsetWidth; document.body.classList.add(d >= 0 ? 'sw-l' : 'sw-r'); setTimeout(() => document.body.classList.remove('sw-l', 'sw-r'), 320); }
+    paint();
+  };
+  /* Wischen */
+  let sx = 0, sy = 0, st0 = 0;
+  document.addEventListener('touchstart', e => { const t = e.touches[0]; sx = t.clientX; sy = t.clientY; st0 = Date.now(); }, { passive: true });
+  document.addEventListener('touchend', e => {
+    if (lay !== 'wisch' || e.target.closest('canvas,input,select,textarea,.kb,.kgrid,#pbar,#tabs,#pop')) return;
+    const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+    if (Math.abs(dx) > 80 && Math.abs(dy) < 50 && Date.now() - st0 < 600) { const i = TABS.indexOf(UI.tab) + (dx < 0 ? 1 : -1); if (i >= 0 && i < TABS.length) setTab(TABS[i]); }
+  }, { passive: true });
+  /* Umschalter im Zahnrad-Fenster */
+  const pop = document.getElementById('pop');
+  if (pop) {
+    const row = document.createElement('div'); row.className = 'row'; row.style.flexDirection = 'column'; row.style.alignItems = 'stretch';
+    row.innerHTML = '<b style="color:#dfe6f5;font-size:.8rem">Layout</b><div id="laybar"></div>';
+    pop.appendChild(row);
+    const bar = row.querySelector('#laybar');
+    LAYS.forEach(([k, n]) => { const b = document.createElement('button'); b.dataset.l = k; b.textContent = n; b.addEventListener('click', e => { e.stopPropagation(); lay = k; lsSet('musify-lay', k); sheetOff = true; paint(); window.scrollTo({ top: 0 }); }); bar.appendChild(b); });
+  }
+  paint();
 })();
 
 </script>
