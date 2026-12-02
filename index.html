@@ -270,7 +270,7 @@ button:disabled{ box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 2px 0 rgba(0
   </div>
   <div class="viz" id="viz"></div>
 </header>
-<div id="topbar" style="display:flex;gap:8px;align-items:center;margin:0 0 6px;"><a id="btn-hub" href="hub/" style="flex:1;padding:8px;border-radius:12px;font-weight:700;font-size:.85rem;text-align:center;text-decoration:none;color:#04121a;background:var(--accent);">🧭 Alle Apps (Hub)</a><script>if (window.top !== window.self) document.getElementById('btn-hub').style.display = 'none';</script><button id="btn-reload" style="flex:1;padding:8px;border-radius:12px;font-weight:700;font-size:.85rem;">🔄 Neueste Version laden</button><span style="font-size:.7rem;color:var(--muted);white-space:nowrap;">Version 156</span></div>
+<div id="topbar" style="display:flex;gap:8px;align-items:center;margin:0 0 6px;"><a id="btn-hub" href="hub/" style="flex:1;padding:8px;border-radius:12px;font-weight:700;font-size:.85rem;text-align:center;text-decoration:none;color:#04121a;background:var(--accent);">🧭 Alle Apps (Hub)</a><script>if (window.top !== window.self) document.getElementById('btn-hub').style.display = 'none';</script><button id="btn-reload" style="flex:1;padding:8px;border-radius:12px;font-weight:700;font-size:.85rem;">🔄 Neueste Version laden</button><span style="font-size:.7rem;color:var(--muted);white-space:nowrap;">Version 157</span></div>
 <div class="tr">
   <button id="btn-play" class="play-btn">▶ PLAY</button>
   <button id="btn-newhit">🎲 Shuffle</button>
@@ -5575,6 +5575,96 @@ try { if (!STYLES[st.style]) setStyle('dance'); } catch (e) {}
     const b = document.createElement('button'); b.textContent = '🔄 Neue Version ' + m[1] + ' – hier tippen'; b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:8px;z-index:200000;background:#00e5ff;color:#06121a;font-weight:700;border:0;border-radius:20px;padding:10px 18px';
     b.onclick = async () => { try { (await caches.keys()).forEach(k => caches.delete(k)); const rs = await navigator.serviceWorker.getRegistrations(); rs.forEach(r => r.unregister()); } catch (e) {} location.reload(); }; document.body.appendChild(b);
   }).catch(() => {});
+})();
+
+/* ---------- v157: BÜHNE – radikal neue Musify-Startseite ---------- */
+(function buehne() {
+  const MOODS = [
+    ['🎉', 'Party', 'dance', 1, 124, .2, .6, '#ff5ea8'], ['🌙', 'Nachtfahrt', 'phonk', 3, 130, .3, .4, '#7b5cff'], ['😢', 'Traurig', 'lofi', 0, 72, .7, .35, '#4aa3ff'],
+    ['🔥', 'Wut', 'dnb', 3, 174, .05, .7, '#ff4d2e'], ['🏖', 'Strand', 'reggaeton', 9, 96, .45, .7, '#ffc23d'], ['🧠', 'Fokus', 'melodic', 11, 110, .6, .4, '#3ddc97'],
+    ['🚀', 'Zukunft', 'hyper', 1, 150, .2, .75, '#00e5ff'], ['🕺', 'Disco', 'disco70', 2, 118, .3, .6, '#ff9bd2'], ['🎷', 'Retro-Bar', 'sw30', 4, 120, .5, .4, '#d9a066'],
+    ['🤠', 'Wilder Westen', 'western', 6, 118, .4, .45, '#e0a050'], ['🏭', 'Berlin 3 Uhr', 'berlin', 0, 132, .15, .3, '#9aa7c7'], ['🌅', 'Sonnenuntergang', 'summer', 2, 112, .5, .65, '#ff8a5c']
+  ];
+  const QUESTS = ['Baue etwas Trauriges mit 80 BPM oder langsamer.', 'Kreuze zwei Stile im Revolution-Labor und behalte den neuen Stil.', 'Male drei Linien in der Klangwelt (✏️ Malen).', 'Summe eine Melodie ein (Revolution-Labor).', 'Starte den Endlos-Song und höre eine Minute zu.', 'Stelle im Orbit das Preset „Primzahlen“ ein.', 'Mach den wütendsten Beat, den du kannst (Wut-Kachel).', 'Setze im Teich 5 Punkte und löse eine Kettenreaktion aus.', 'Finde eine Melodie, die dir 10 Minuten im Kopf bleibt.', 'Drücke 🎲 Überraschung dreimal und behalte den besten Mix.', 'Lass 8 Kugeln in den Wesen gleichzeitig fallen.', 'Baue einen Song, der mit Stille anfängt (Chill-Break).', 'Spiele mit dem Magic-Pad: erst ganz leise, dann Voll-Drop.', 'Wähle einen Stil aus einem Jahrzehnt, das du nicht kennst.', 'Mach aus einem Klopf-Rhythmus einen kompletten Beat.', 'Erfinde ein Genre mit einem lustigen Namen und speichere es.', 'Stelle die Tonart im Teich auf „Tonart würfeln“, bis es sich gut anhört.', 'Starte Musik und lass Neigen die Energie steuern.', 'Baue 30 Sekunden Musik, die gut zu Regen passt.', 'Spiele den ganzen Tag im Sparmodus, wenn dein Gerät warm wird.'];
+  const css = document.createElement('style');
+  css.textContent = `#c-stage{padding:0 !important;overflow:hidden;background:#07090f;border:1px solid #1d2438}
+  #st-hero{position:relative;height:min(46vh,380px);background:radial-gradient(circle at 50% 55%,var(--sth,#101a33) 0%,#05060c 75%)}
+  #st-hero canvas{position:absolute;inset:0;width:100%;height:100%}
+  #st-name{position:absolute;left:14px;top:10px;font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;color:#cfe;opacity:.85}
+  #st-big{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:112px;height:112px;border-radius:56px;border:0;font-size:2.4rem;color:#06121a;background:var(--stc,#00e5ff);box-shadow:0 0 40px var(--stc,#00e5ff)}
+  #st-side{position:absolute;right:10px;top:8px;display:flex;flex-direction:column;gap:6px}
+  #st-side button,#st-row button{min-height:42px;border-radius:21px;border:1px solid #2f3852;background:rgba(14,18,34,.85);color:#fff;font-size:.84rem;padding:0 12px}
+  #st-body{padding:12px}
+  #st-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+  #st-moods{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+  .st-m{min-height:74px;border-radius:16px;border:1px solid #2a3350;background:#0d1220;color:#fff;font-size:.82rem;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+  .st-m b{font-size:1.5rem;font-weight:400} .st-m.sel{outline:2px solid var(--stc,#00e5ff);background:#141c33}
+  #st-pad{position:relative;height:130px;border-radius:16px;margin-top:12px;background:linear-gradient(135deg,#0d1424,#150d24);border:1px solid #2a3350;touch-action:none}
+  #st-pad i{position:absolute;width:22px;height:22px;border-radius:11px;background:var(--stc,#00e5ff);transform:translate(-50%,-50%);box-shadow:0 0 18px var(--stc,#00e5ff)}
+  #st-pad span{position:absolute;font-size:.68rem;color:#6f7ca3}
+  #st-q{margin-top:12px;border:1px dashed #3a4468;border-radius:14px;padding:10px 12px;font-size:.84rem;color:#dfe8ff;display:flex;gap:10px;align-items:center}
+  #st-q button{margin-left:auto;min-height:38px;border-radius:19px;border:1px solid #2f3852;background:#151b2b;color:#fff;padding:0 12px;white-space:nowrap}
+  button[title='Klangwelt'],button[title='Orbit-Ansicht']{display:none !important}
+  body.stage-on #c-style,body.stage-on #c-trend,body.stage-on #c-easy,body.stage-on #c-pad,body.stage-on #c-oct,body.stage-on #c-fx,body.stage-on #c-dj,body.stage-on #c-rev{display:none !important}`;
+  document.head.appendChild(css);
+  const card = document.createElement('div'); card.className = 'card'; card.id = 'c-stage'; card.dataset.tab = 'play';
+  card.innerHTML = '<div id="st-hero"><canvas></canvas><div id="st-name"></div><button id="st-big">▶</button><div id="st-side"><button id="st-sur">🎲 Überraschung</button><button id="st-hit">⭐ Voll-Hit</button></div></div>'
+    + '<div id="st-body"><div id="st-row"><button id="st-wk">🔧 Werkstatt: alle Regler</button><button id="st-or">🌌 Orbit</button><button id="st-we">🌊 Klangwelt</button></div>'
+    + '<div id="st-moods"></div><div id="st-pad"><span style="left:8px;top:6px">▲ mehr Energie</span><span style="left:8px;bottom:6px">▼ sanft</span><span style="right:8px;bottom:6px">heller ▶</span><i></i></div>'
+    + '<div id="st-q"><div id="st-qt"></div><button id="st-qb">✔ Erledigt</button></div></div>';
+  const anchor = document.getElementById('c-style'); anchor.parentNode.insertBefore(card, anchor);
+  const $s = id => document.getElementById(id), hero = $s('st-hero'), cv = hero.querySelector('canvas'), g = cv.getContext('2d');
+  /* Moods */
+  let cur = -1, col = '#00e5ff'; const mw = $s('st-moods');
+  MOODS.forEach((m, i) => { const b = document.createElement('button'); b.className = 'st-m'; b.innerHTML = '<b>' + m[0] + '</b>' + m[1]; b.onclick = () => apply(i, true); mw.appendChild(b); });
+  function theme(c) { col = c; document.documentElement.style.setProperty('--stc', c); hero.style.setProperty('--sth', c + '33'); }
+  function apply(i, go) {
+    const m = MOODS[i]; cur = i; if (!STYLES[m[2]]) return; setStyle(m[2], false); st.scaleIdx = m[3]; st.scaleLock = true; st.bpm = m[4]; const sl = document.getElementById('bpm-slider'); if (sl) sl.value = m[4]; const bv = document.getElementById('bpm-val'); if (bv) bv.textContent = m[4];
+    setPad(m[6], m[5]); try { updateStatus(); renderEditor(); } catch (e) {} theme(m[7]); paint(); if (go && !st.playing) { try { play(); } catch (e) {} } $s('st-name').textContent = m[0] + ' ' + m[1] + ' · ' + m[4] + ' BPM';
+  }
+  function paint() { mw.querySelectorAll('.st-m').forEach((b, i) => b.classList.toggle('sel', i === cur)); $s('st-big').textContent = st.playing ? '■' : '▶'; }
+  $s('st-big').onclick = () => { if (st.playing) stop(); else play(); setTimeout(paint, 60); };
+  $s('st-hit').onclick = () => { const b = document.getElementById('btn-fullhit'); if (b) b.click(); setTimeout(paint, 80); };
+  $s('st-sur').onclick = () => {
+    const i = Math.floor(Math.random() * MOODS.length); apply(i, true);
+    st.scaleIdx = Math.floor(Math.random() * 12); st.bpm = Math.round(MOODS[i][4] + (Math.random() - .5) * 20); const sl = document.getElementById('bpm-slider'); if (sl) sl.value = st.bpm; const bv = document.getElementById('bpm-val'); if (bv) bv.textContent = st.bpm;
+    try { newHit(); } catch (e) {} if (Math.random() < .6) { const r = document.getElementById('rv-rand'); if (r) r.click(); }
+    const en = document.getElementById('en-on'); if (Math.random() < .5 && en && !en.classList.contains('sel')) en.click();
+    $s('st-name').textContent = '🎲 ' + (STYLES[st.style] ? STYLES[st.style].name : '') + ' · ' + SCALES[st.scaleIdx].name + ' · ' + Math.round(st.bpm) + ' BPM'; paint();
+  };
+  $s('st-or').onclick = () => window.__orbit && window.__orbit.open(); $s('st-we').onclick = () => window.__welt && window.__welt.open();
+  function setWk(on) { document.body.classList.toggle('stage-on', !on); $s('st-wk').textContent = on ? '🎬 Zurück zur Bühne' : '🔧 Werkstatt: alle Regler'; lsSet('musify-werk', on ? '1' : '0'); }
+  $s('st-wk').onclick = () => setWk(document.body.classList.contains('stage-on'));
+  setWk(lsGet('musify-werk') === '1');
+  /* Pad */
+  const pad = $s('st-pad'), puck = pad.querySelector('i'); let pd = false;
+  const pm = e => { const r = pad.getBoundingClientRect(); setPad(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)), Math.max(0, Math.min(1, (e.clientY - r.top) / r.height))); };
+  pad.addEventListener('pointerdown', e => { pd = true; try { pad.setPointerCapture(e.pointerId); } catch (x) {} pm(e); }); pad.addEventListener('pointermove', e => { if (pd) pm(e); }); pad.addEventListener('pointerup', () => pd = false); pad.addEventListener('pointercancel', () => pd = false);
+  /* Tagesauftrag */
+  const day = Math.floor(Date.now() / 864e5); let Q = {}; try { Q = JSON.parse(lsGet('musify-quest') || '{}'); } catch (e) {}
+  function paintQ() { const done = Q.last === day; $s('st-qt').innerHTML = '<b>📅 Tagesauftrag</b><br>' + QUESTS[day % QUESTS.length] + '<br><small style="color:#7d8bb0">Serie: ' + (Q.streak || 0) + ' Tag(e)</small>'; const b = $s('st-qb'); b.textContent = done ? '✅ Geschafft' : '✔ Erledigt'; b.disabled = done; }
+  $s('st-qb').onclick = () => { if (Q.last === day) return; Q.streak = Q.last === day - 1 ? (Q.streak || 0) + 1 : 1; Q.last = day; lsSet('musify-quest', JSON.stringify(Q)); paintQ(); }; paintQ();
+  /* Visual */
+  function size() { const d = Math.min(2, devicePixelRatio || 1), r = hero.getBoundingClientRect(); cv.width = Math.max(10, r.width * d); cv.height = Math.max(10, r.height * d); g.setTransform(d, 0, 0, d, 0, 0); }
+  size(); addEventListener('resize', size); new ResizeObserver(size).observe(hero);
+  const data = new Uint8Array(32); let ph = 0, parts = [], lastB = 0, raf = 0;
+  function draw(t) {
+    raf = requestAnimationFrame(draw); if (hero.offsetParent === null) return; if (window.__eco && (draw.k = (draw.k || 0) + 1) % 2) return;
+    const r = hero.getBoundingClientRect(), w = r.width, h = r.height, cx = w / 2, cy = h / 2; g.clearRect(0, 0, w, h);
+    let lvl = 0; try { if (analyser && st.playing) { analyser.getByteFrequencyData(data); } else data.fill(0); } catch (e) { data.fill(0); }
+    for (let i = 0; i < 32; i++) lvl += data[i]; lvl = lvl / 32 / 255; const bass = (data[1] + data[2] + data[3]) / 765; ph += .004 + lvl * .03;
+    const R0 = Math.min(w, h) * .22 + bass * 26 + (st.playing ? 0 : 3 * Math.sin(t / 700));
+    g.save(); g.translate(cx, cy); g.strokeStyle = col; g.lineCap = 'round';
+    for (let i = 0; i < 64; i++) { const v = data[i % 32] / 255, a = ph + i / 64 * Math.PI * 2, r1 = R0 + 12, r2 = r1 + 8 + v * Math.min(w, h) * .26 + (st.playing ? 0 : 4); g.globalAlpha = .25 + .7 * v; g.lineWidth = 3; g.beginPath(); g.moveTo(Math.cos(a) * r1, Math.sin(a) * r1); g.lineTo(Math.cos(a) * r2, Math.sin(a) * r2); g.stroke(); }
+    g.globalAlpha = .5; g.lineWidth = 2; g.beginPath(); g.arc(0, 0, R0, 0, 7); g.stroke(); g.restore();
+    if (st.playing && bass > .55 && t - lastB > 150) { lastB = t; for (let k = 0; k < 6 && parts.length < 90; k++) { const a = Math.random() * 7; parts.push({ x: cx, y: cy, vx: Math.cos(a) * (60 + Math.random() * 140), vy: Math.sin(a) * (60 + Math.random() * 140), l: 1 }); } }
+    g.fillStyle = col; parts.forEach(p => { p.x += p.vx * .016; p.y += p.vy * .016; p.l -= .018; g.globalAlpha = Math.max(0, p.l); g.beginPath(); g.arc(p.x, p.y, 2.5, 0, 7); g.fill(); }); parts = parts.filter(p => p.l > 0); g.globalAlpha = 1;
+    puck.style.left = (st.px == null ? .5 : st.px) * 100 + '%'; puck.style.top = (st.py == null ? .5 : st.py) * 100 + '%';
+  }
+  raf = requestAnimationFrame(draw); setInterval(paint, 400);
+  theme(MOODS[0][7]); $s('st-name').textContent = 'Wähle eine Stimmung';
+  try { setTab(UI.tab || 'play'); } catch (e) {}
+  window.__stage = { apply, MOODS, setWk };
 })();
 
 </script>
