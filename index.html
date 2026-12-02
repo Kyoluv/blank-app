@@ -270,7 +270,7 @@ button:disabled{ box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 2px 0 rgba(0
   </div>
   <div class="viz" id="viz"></div>
 </header>
-<div id="topbar" style="display:flex;gap:8px;align-items:center;margin:0 0 6px;"><a id="btn-hub" href="hub/" style="flex:1;padding:8px;border-radius:12px;font-weight:700;font-size:.85rem;text-align:center;text-decoration:none;color:#04121a;background:var(--accent);">🧭 Alle Apps (Hub)</a><script>if (window.top !== window.self) document.getElementById('btn-hub').style.display = 'none';</script><button id="btn-reload" style="flex:1;padding:8px;border-radius:12px;font-weight:700;font-size:.85rem;">🔄 Neueste Version laden</button><span style="font-size:.7rem;color:var(--muted);white-space:nowrap;">Version 160</span></div>
+<div id="topbar" style="display:flex;gap:8px;align-items:center;margin:0 0 6px;"><a id="btn-hub" href="hub/" style="flex:1;padding:8px;border-radius:12px;font-weight:700;font-size:.85rem;text-align:center;text-decoration:none;color:#04121a;background:var(--accent);">🧭 Alle Apps (Hub)</a><script>if (window.top !== window.self) document.getElementById('btn-hub').style.display = 'none';</script><button id="btn-reload" style="flex:1;padding:8px;border-radius:12px;font-weight:700;font-size:.85rem;">🔄 Neueste Version laden</button><span style="font-size:.7rem;color:var(--muted);white-space:nowrap;">Version 161</span></div>
 <div class="tr">
   <button id="btn-play" class="play-btn">▶ PLAY</button>
   <button id="btn-newhit">🎲 Shuffle</button>
@@ -5857,6 +5857,29 @@ try { if (!STYLES[st.style]) setStyle('dance'); } catch (e) {}
   const rowEl = document.getElementById('st-row'); if (rowEl) { const b = document.createElement('button'); b.textContent = '🌐 Aktuelle Charts'; b.onclick = open; rowEl.appendChild(b); }
   const hs = document.querySelector('#hs .row:last-child'); if (hs) { const b = document.createElement('button'); b.textContent = '🌐 Aktuelle Charts'; b.onclick = () => { document.getElementById('hs').classList.remove('on'); open(); }; hs.appendChild(b); }
   window.__charts = { open };
+})();
+
+/* ---------- v161: Ton-Wächter (kein Ton → Hinweis + Soundtest) ---------- */
+(function tonWaechter() {
+  const bar = document.createElement('div');
+  bar.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:max(8px,env(safe-area-inset-top));z-index:300000;display:none;gap:8px;align-items:center;background:#7a1730;color:#fff;border-radius:22px;padding:8px 10px 8px 16px;font-size:.9rem;box-shadow:0 4px 20px #000a;max-width:94vw';
+  bar.innerHTML = '<span id="tw-t">🔇 Kein Ton?</span><button id="tw-b" style="min-height:40px;border-radius:20px;border:0;background:#fff;color:#7a1730;font-weight:700;padding:0 14px">Ton einschalten</button><button id="tw-x" style="min-height:40px;border:0;background:none;color:#fff">✕</button>';
+  document.body.appendChild(bar); const t = bar.querySelector('#tw-t');
+  const beep = () => { try { initAudio(); ctx.resume(); const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = 660; g.gain.setValueAtTime(.0001, ctx.currentTime); g.gain.exponentialRampToValueAtTime(.25, ctx.currentTime + .02); g.gain.exponentialRampToValueAtTime(.0001, ctx.currentTime + .5); o.connect(g).connect(ctx.destination); o.start(); o.stop(ctx.currentTime + .55); } catch (e) {} };
+  bar.querySelector('#tw-b').onclick = () => { beep(); t.textContent = '🔊 Du solltest jetzt einen Ton hören. Falls nicht: Medien-Lautstärke am Gerät hochdrehen.'; setTimeout(() => { bar.style.display = 'none'; }, 6000); };
+  bar.querySelector('#tw-x').onclick = () => { bar.style.display = 'none'; dismissed = true; };
+  let dismissed = false, quiet = 0;
+  ['pointerdown', 'keydown', 'touchstart'].forEach(ev => addEventListener(ev, () => { try { if (ctx && ctx.state === 'suspended') ctx.resume(); } catch (e) {} }, { passive: true, capture: true }));
+  document.addEventListener('visibilitychange', () => { try { if (!document.hidden && ctx && ctx.state === 'suspended' && st.playing) ctx.resume(); } catch (e) {} });
+  setInterval(() => {
+    try {
+      if (!ctx || !st.playing) { quiet = 0; return; }
+      if (ctx.state !== 'running') { try { ctx.resume(); } catch (e) {} quiet += 2; } else if (analyser) { const d = new Uint8Array(analyser.frequencyBinCount); analyser.getByteFrequencyData(d); let m = 0; for (let i = 0; i < d.length; i++) m = Math.max(m, d[i]); quiet = m < 2 ? quiet + 1 : 0; } else quiet = 0;
+      if (quiet >= 4 && !dismissed) { t.textContent = ctx.state !== 'running' ? '🔇 Dein Browser hat den Ton angehalten.' : '🔇 Es kommt kein Ton an.'; bar.style.display = 'flex'; } else if (quiet === 0) bar.style.display = 'none';
+    } catch (e) {}
+  }, 1000);
+  const pop = document.getElementById('pop'); if (pop) { const b = document.createElement('button'); b.textContent = '🔊 Soundtest (Piepton)'; b.style.cssText = 'min-height:44px;width:100%;margin-top:8px;border-radius:12px'; b.onclick = () => { beep(); bar.style.display = 'flex'; t.textContent = '🔊 Piepton gespielt. Hörst du ihn nicht: Medien-Lautstärke und Stumm-Schalter prüfen.'; setTimeout(() => { bar.style.display = 'none'; }, 7000); }; pop.appendChild(b); }
+  const sr = document.getElementById('st-row'); if (sr) { const b = document.createElement('button'); b.textContent = '🔊 Soundtest'; b.onclick = () => { beep(); bar.style.display = 'flex'; t.textContent = '🔊 Piepton gespielt. Hörst du ihn nicht: Medien-Lautstärke und Stumm-Schalter prüfen.'; setTimeout(() => { bar.style.display = 'none'; }, 7000); }; sr.appendChild(b); }
 })();
 
 </script>
