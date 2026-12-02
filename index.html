@@ -270,7 +270,7 @@ button:disabled{ box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 2px 0 rgba(0
   </div>
   <div class="viz" id="viz"></div>
 </header>
-<div id="topbar" style="display:flex;gap:8px;align-items:center;margin:0 0 6px;"><a id="btn-hub" href="hub/" style="flex:1;padding:8px;border-radius:12px;font-weight:700;font-size:.85rem;text-align:center;text-decoration:none;color:#04121a;background:var(--accent);">🧭 Alle Apps (Hub)</a><script>if (window.top !== window.self) document.getElementById('btn-hub').style.display = 'none';</script><button id="btn-reload" style="flex:1;padding:8px;border-radius:12px;font-weight:700;font-size:.85rem;">🔄 Neueste Version laden</button><span style="font-size:.7rem;color:var(--muted);white-space:nowrap;">Version 153</span></div>
+<div id="topbar" style="display:flex;gap:8px;align-items:center;margin:0 0 6px;"><a id="btn-hub" href="hub/" style="flex:1;padding:8px;border-radius:12px;font-weight:700;font-size:.85rem;text-align:center;text-decoration:none;color:#04121a;background:var(--accent);">🧭 Alle Apps (Hub)</a><script>if (window.top !== window.self) document.getElementById('btn-hub').style.display = 'none';</script><button id="btn-reload" style="flex:1;padding:8px;border-radius:12px;font-weight:700;font-size:.85rem;">🔄 Neueste Version laden</button><span style="font-size:.7rem;color:var(--muted);white-space:nowrap;">Version 154</span></div>
 <div class="tr">
   <button id="btn-play" class="play-btn">▶ PLAY</button>
   <button id="btn-newhit">🎲 Shuffle</button>
@@ -5460,6 +5460,111 @@ try { if (!STYLES[st.style]) setStyle('dance'); } catch (e) {}
   O.onopen = render;
   const home = lsGet('musify-home') !== 'classic' && location.hash !== '#classic';
   if (home) { try { endTour(); } catch (e) {} setTimeout(() => O.open(), 150); }
+})();
+
+/* ---------- v154: KLANGWELT – Teich, Malen, Wesen (kein Raster) ---------- */
+(function welt() {
+  const INS = [['bell', '#8ee3ef', 'Glocke'], ['pluck', '#ffb703', 'Zupf'], ['supersaw', '#9d7bff', 'Synth'], ['brass', '#ff4d6d', 'Blech']];
+  const W_ = { open: false, mode: 'teich', ins: 0, quant: true, nodes: [], waves: [], strokes: [], balls: [], heart: false, cur: null, tilt: [0, 1], notes: 0 };
+  const css = document.createElement('style');
+  css.textContent = `#welt{position:fixed;inset:0;z-index:100001;background:#04050b;display:none;touch-action:none;user-select:none}
+  #welt.on{display:block} #welt canvas{position:absolute;inset:0;width:100%;height:100%}
+  #wl-top{position:absolute;left:0;right:0;top:0;padding:max(8px,env(safe-area-inset-top)) 8px 6px;display:flex;gap:6px;flex-wrap:wrap;z-index:2;pointer-events:none}
+  #wl-top button{pointer-events:auto;min-height:42px;min-width:42px;border-radius:21px;border:1px solid #2f3852;background:rgba(14,18,34,.82);color:#fff;font-size:.84rem;padding:0 12px}
+  #wl-top button.sel{background:#fff;color:#06121a;font-weight:700}
+  #wl-hint{position:absolute;left:0;right:0;bottom:max(12px,env(safe-area-inset-bottom));text-align:center;font-size:.8rem;color:#7d8bb0;z-index:2;pointer-events:none;padding:0 16px}`;
+  document.head.appendChild(css);
+  const root = document.createElement('div'); root.id = 'welt';
+  root.innerHTML = '<canvas></canvas><div id="wl-top"><button id="wl-x">✕</button><button data-m="teich">🌊 Teich</button><button data-m="malen">✏️ Malen</button><button data-m="wesen">🫧 Wesen</button><button id="wl-in"></button><button id="wl-q">🎯 Im Takt</button><button id="wl-b">🥁 Beat</button><button id="wl-t">🎲 Tonart</button><button id="wl-c">🧹</button><button id="wl-o">◉ Orbit</button></div><div id="wl-hint"></div>';
+  document.body.appendChild(root);
+  const cv = root.querySelector('canvas'), g = cv.getContext('2d'), $w = id => document.getElementById(id);
+  let W = 0, H = 0, dpr = 1;
+  function size() { dpr = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = '#04050b'; g.fillRect(0, 0, W, H); }
+  const HINT = { teich: 'Tippe = Punkt setzen · Punkt antippen = Welle · Welle trifft Punkte → Kettenreaktion · Punkt ziehen = verschieben · Doppeltipp = löschen', malen: 'Male Linien: Höhe = Tonhöhe, langsam malen = laut und dick · der Strahl spielt deine Zeichnung im Kreis', wesen: 'Tippe = Kugel fallen lassen · jeder Aufprall ist ein Ton · Tablet kippen = Schwerkraft ändern' };
+  /* ----- Ton ----- */
+  function tAt() { const t0 = ctx.currentTime + 0.012; if (W_.quant && st.playing && nextT > t0) { const d = 60 / st.bpm / 4; return nextT - Math.floor((nextT - t0) / d) * d; } return t0; }
+  let lastN = 0;
+  function note(deg, ins, vel) {
+    try { initAudio(); if (ctx.state !== 'running') ctx.resume(); const sc = SCALES[st.scaleIdx], I = INS[ins]; const now = performance.now(); if (now - lastN < 18) return; lastN = now; W_.notes++;
+      V.lead(ctx, chain.lead, tAt(), noteFreq(sc, deg, I[0] === 'brass' ? 0 : 1), 60 / st.bpm / 2, I[0], 3800, Math.max(.05, Math.min(.3, vel))); } catch (e) {}
+  }
+  const degY = y => Math.max(0, Math.min(13, Math.round((1 - (y - 60) / (H - 100)) * 13)));
+  const degX = x => Math.max(0, Math.min(13, Math.round(x / W * 13)));
+  /* ----- Teich ----- */
+  function fire(n, e) { n.glow = 1; note(n.deg, n.ins, .16 * Math.min(1, e + .25)); if (e > .22 && W_.waves.length < 40) W_.waves.push({ x: n.x, y: n.y, r: 0, e: e, ins: n.ins, hit: new Set([n]) }); }
+  function teichStep(dt) {
+    const sp = 170 * st.bpm / 120;
+    W_.waves.forEach(w => { w.r += sp * dt; w.e -= dt * .22; W_.nodes.forEach(n => { if (!w.hit.has(n) && Math.abs(Math.hypot(n.x - w.x, n.y - w.y) - w.r) < sp * dt + 6) { w.hit.add(n); fire(n, w.e * .85); } }); });
+    W_.waves = W_.waves.filter(w => w.e > .08 && w.r < Math.hypot(W, H));
+    if (W_.heart && W_.nodes.length) { W_.hb = (W_.hb || 0) + dt; if (W_.hb > 240 / st.bpm) { W_.hb = 0; fire(W_.nodes[0], 1); } }
+    W_.nodes.forEach(n => { n.glow *= Math.pow(.02, dt); });
+  }
+  function teichDraw() {
+    W_.waves.forEach(w => { const c = INS[w.ins][1]; g.strokeStyle = c; g.globalAlpha = Math.max(0, w.e); g.lineWidth = 2 + w.e * 3; g.beginPath(); g.arc(w.x, w.y, w.r, 0, 7); g.stroke(); }); g.globalAlpha = 1;
+    W_.nodes.forEach(n => { const c = INS[n.ins][1]; g.shadowColor = c; g.shadowBlur = 8 + 30 * n.glow; g.fillStyle = c; g.globalAlpha = .55 + .45 * n.glow; g.beginPath(); g.arc(n.x, n.y, 12 + 8 * n.glow, 0, 7); g.fill(); }); g.shadowBlur = 0; g.globalAlpha = 1;
+  }
+  /* ----- Malen ----- */
+  let pPh = 0;
+  function malenStep() {
+    const P = 60 / st.bpm * 8, ph = ((performance.now() / 1000) % P) / P, x0 = pPh * W, x1 = ph * W; const wrap = ph < pPh; pPh = ph;
+    W_.strokes.forEach(s => s.pts.forEach(p => { if ((!wrap && p.x > x0 && p.x <= x1) || (wrap && (p.x > x0 || p.x <= x1))) { p.glow = 1; note(degY(p.y), s.ins, .05 + p.w / 14 * .22); } }));
+  }
+  function malenDraw() {
+    W_.strokes.forEach(s => { g.strokeStyle = INS[s.ins][1]; g.lineCap = 'round'; g.lineJoin = 'round'; for (let i = 1; i < s.pts.length; i++) { const a = s.pts[i - 1], b = s.pts[i]; g.lineWidth = Math.max(2, (a.w + b.w) / 2); g.globalAlpha = .55 + .45 * (b.glow || 0); g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); } s.pts.forEach(p => { if (p.glow) { p.glow *= .93; if (p.glow < .02) p.glow = 0; else { g.fillStyle = '#fff'; g.globalAlpha = p.glow; g.beginPath(); g.arc(p.x, p.y, p.w + 4, 0, 7); g.fill(); } } }); });
+    g.globalAlpha = 1; const x = pPh * W; g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke();
+  }
+  /* ----- Wesen ----- */
+  function wesenStep(dt) {
+    const B = W_.balls, gx = W_.tilt[0] * 1100, gy = W_.tilt[1] * 1100;
+    B.forEach(b => { b.vx += gx * dt; b.vy += gy * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.glow *= Math.pow(.03, dt); const r = b.r, sp = Math.hypot(b.vx, b.vy);
+      if (b.x < r) { b.x = r; if (b.vx < 0) { hit(b, 'y', sp); b.vx *= -.86; } } if (b.x > W - r) { b.x = W - r; if (b.vx > 0) { hit(b, 'y', sp); b.vx *= -.86; } }
+      if (b.y < r + 54) { b.y = r + 54; if (b.vy < 0) { hit(b, 'x', sp); b.vy *= -.86; } } if (b.y > H - r) { b.y = H - r; if (b.vy > 0) { hit(b, 'x', sp); b.vy *= -.86; } if (Math.abs(b.vy) < 25) b.vy = 0; } });
+    for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) { const a = B[i], c = B[j], dx = c.x - a.x, dy = c.y - a.y, d = Math.hypot(dx, dy), m = a.r + c.r; if (d < m && d > .01) { const nx = dx / d, ny = dy / d, rel = (c.vx - a.vx) * nx + (c.vy - a.vy) * ny; if (rel < 0) { a.vx += rel * nx; a.vy += rel * ny; c.vx -= rel * nx; c.vy -= rel * ny; if (now_() - (a.t || 0) > 80) { a.t = c.t = now_(); a.glow = c.glow = 1; note(Math.round(((a.y + c.y) / 2 - 54) / (H - 54) * 13), a.ins, .08 + Math.min(.2, -rel / 2000)); } } const o = (m - d) / 2; a.x -= nx * o; a.y -= ny * o; c.x += nx * o; c.y += ny * o; } }
+  }
+  const now_ = () => performance.now();
+  function hit(b, axis, sp) { if (sp < 60 || now_() - (b.t || 0) < 60) return; b.t = now_(); b.glow = 1; note(axis === 'x' ? degX(b.x) : degY(b.y), b.ins, .06 + Math.min(.22, sp / 3500)); }
+  function wesenDraw() { W_.balls.forEach(b => { const c = INS[b.ins][1]; g.shadowColor = c; g.shadowBlur = 8 + 26 * b.glow; g.fillStyle = c; g.globalAlpha = .6 + .4 * b.glow; g.beginPath(); g.arc(b.x, b.y, b.r + 4 * b.glow, 0, 7); g.fill(); }); g.shadowBlur = 0; g.globalAlpha = 1; }
+  /* ----- Schleife ----- */
+  let raf = 0, last = 0;
+  function loop(t) {
+    if (!W_.open) return; raf = requestAnimationFrame(loop); const dt = Math.min(.05, (t - last) / 1000 || .016); last = t; if (window.__eco && (loop.k = (loop.k || 0) + 1) % 2) return;
+    g.globalCompositeOperation = 'source-over'; g.fillStyle = 'rgba(4,5,11,.28)'; g.fillRect(0, 0, W, H);
+    teichStep(dt); wesenStep(dt); if (W_.strokes.length) malenStep(); teichDraw(); malenDraw(); wesenDraw();
+    if (W_.cur) { g.strokeStyle = INS[W_.ins][1]; g.lineWidth = 3; g.globalAlpha = .6; g.beginPath(); W_.cur.pts.forEach((p, i) => i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)); g.stroke(); g.globalAlpha = 1; }
+  }
+  /* ----- Eingabe ----- */
+  let drag = null, lastTap = 0, lastP = null;
+  const nodeAt = (x, y) => W_.nodes.find(n => Math.hypot(n.x - x, n.y - y) < 24);
+  cv.addEventListener('pointerdown', e => {
+    try { cv.setPointerCapture(e.pointerId); } catch (x) {} const x = e.clientX, y = e.clientY; initAudio(); try { ctx.resume(); } catch (x) {}
+    if (W_.mode === 'teich') { const n = nodeAt(x, y); if (n) { if (now_() - lastTap < 320 && drag && drag.n === n) { W_.nodes.splice(W_.nodes.indexOf(n), 1); drag = null; return; } drag = { n, sx: x, sy: y, moved: false }; lastTap = now_(); } else if (W_.nodes.length < 24) { const n2 = { x, y, deg: degY(y), ins: W_.ins, glow: 0 }; W_.nodes.push(n2); fire(n2, 1); drag = { n: n2, sx: x, sy: y, moved: true }; lastTap = 0; } }
+    else if (W_.mode === 'malen') { W_.cur = { ins: W_.ins, pts: [{ x, y, w: 6 }] }; lastP = { x, y, t: now_() }; }
+    else { if (W_.balls.length >= 14) W_.balls.shift(); W_.balls.push({ x, y, vx: (Math.random() - .5) * 200, vy: 0, r: 14 + Math.random() * 8, ins: W_.ins, glow: 1 }); note(degX(x), W_.ins, .12); }
+  });
+  cv.addEventListener('pointermove', e => { const x = e.clientX, y = e.clientY;
+    if (W_.mode === 'teich' && drag) { if (Math.hypot(x - drag.sx, y - drag.sy) > 8) { drag.moved = true; drag.n.x = x; drag.n.y = y; drag.n.deg = degY(y); } }
+    else if (W_.mode === 'malen' && W_.cur) { const lp = W_.cur.pts[W_.cur.pts.length - 1], d = Math.hypot(x - lp.x, y - lp.y); if (d >= 20) { const sp = d / Math.max(10, now_() - lastP.t) * 16; lastP = { x, y, t: now_() }; W_.cur.pts.push({ x, y, w: Math.max(3, Math.min(14, 14 - sp * .8)) }); } } });
+  const up = () => { if (W_.mode === 'teich' && drag && !drag.moved) fire(drag.n, 1); drag = null; if (W_.cur) { if (W_.cur.pts.length > 1) { W_.strokes.push(W_.cur); if (W_.strokes.length > 8) W_.strokes.shift(); } W_.cur = null; } };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  addEventListener('deviceorientation', e => { if (!W_.open || e.gamma == null) return; const a = (screen.orientation && screen.orientation.angle) || 0; let x = e.gamma, y = e.beta; if (a === 90) { x = e.beta; y = -e.gamma; } else if (a === 270) { x = -e.beta; y = e.gamma; } W_.tilt = [Math.max(-1, Math.min(1, x / 40)), Math.max(-1, Math.min(1, (y - 20) / 40 + .35))]; });
+  /* ----- Knöpfe ----- */
+  function paint() { root.querySelectorAll('[data-m]').forEach(b => b.classList.toggle('sel', b.dataset.m === W_.mode)); $w('wl-in').textContent = '🎵 ' + INS[W_.ins][2]; $w('wl-in').style.borderColor = INS[W_.ins][1]; $w('wl-q').classList.toggle('sel', W_.quant); $w('wl-b').classList.toggle('sel', !!st.playing); $w('wl-hint').textContent = HINT[W_.mode]; }
+  root.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { W_.mode = b.dataset.m; paint(); });
+  $w('wl-in').onclick = () => { W_.ins = (W_.ins + 1) % INS.length; paint(); };
+  $w('wl-q').onclick = () => { W_.quant = !W_.quant; paint(); };
+  $w('wl-b').onclick = () => { if (st.playing) stop(); else play(); paint(); };
+  $w('wl-t').onclick = () => { try { const n = SCALES.length; st.scaleIdx = (st.scaleIdx + 1 + Math.floor(Math.random() * (n - 1))) % n; $w('wl-hint').textContent = 'Neue Tonart: ' + (SCALES[st.scaleIdx].name || ''); setTimeout(paint, 2000); } catch (e) {} };
+  $w('wl-c').onclick = () => { W_.nodes = []; W_.waves = []; W_.strokes = []; W_.balls = []; g.fillStyle = '#04050b'; g.fillRect(0, 0, W, H); };
+  $w('wl-o').onclick = () => { close(); if (window.__orbit) window.__orbit.open(); };
+  $w('wl-x').onclick = () => { close(); };
+  function open() { W_.open = true; root.classList.add('on'); size(); paint(); cancelAnimationFrame(raf); last = performance.now(); raf = requestAnimationFrame(loop); W_.heart = false; }
+  function close() { W_.open = false; root.classList.remove('on'); cancelAnimationFrame(raf); }
+  addEventListener('resize', () => { if (W_.open) size(); });
+  const ob = document.getElementById('ob-top'); if (ob) { const b = document.createElement('button'); b.textContent = '🌊 Welt'; b.onclick = () => { if (window.__orbit) window.__orbit.close(); open(); }; ob.appendChild(b); }
+  const fab = document.createElement('button'); fab.textContent = '🌊'; fab.title = 'Klangwelt'; fab.style.cssText = 'position:fixed;right:62px;top:max(10px,env(safe-area-inset-top));z-index:9000;width:46px;height:46px;border-radius:23px;border:1px solid #2f3852;background:rgba(20,26,45,.9);color:#fff;font-size:1.3rem'; fab.onclick = open; document.body.appendChild(fab);
+  window.__welt = { W_, open, close, note, fire };
+  if (lsGet('musify-start') !== 'orbit' && location.hash !== '#classic' && lsGet('musify-home') !== 'classic') setTimeout(open, 500);
+  if (location.hash === '#welt') setTimeout(open, 500);
 })();
 
 </script>
