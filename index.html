@@ -270,7 +270,7 @@ button:disabled{ box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 2px 0 rgba(0
   </div>
   <div class="viz" id="viz"></div>
 </header>
-<div id="topbar" style="display:flex;gap:8px;align-items:center;margin:0 0 6px;"><a id="btn-hub" href="hub/" style="flex:1;padding:8px;border-radius:12px;font-weight:700;font-size:.85rem;text-align:center;text-decoration:none;color:#04121a;background:var(--accent);">🧭 Alle Apps (Hub)</a><script>if (window.top !== window.self) document.getElementById('btn-hub').style.display = 'none';</script><button id="btn-reload" style="flex:1;padding:8px;border-radius:12px;font-weight:700;font-size:.85rem;">🔄 Neueste Version laden</button><span style="font-size:.7rem;color:var(--muted);white-space:nowrap;">Version 161</span></div>
+<div id="topbar" style="display:flex;gap:8px;align-items:center;margin:0 0 6px;"><a id="btn-hub" href="hub/" style="flex:1;padding:8px;border-radius:12px;font-weight:700;font-size:.85rem;text-align:center;text-decoration:none;color:#04121a;background:var(--accent);">🧭 Alle Apps (Hub)</a><script>if (window.top !== window.self) document.getElementById('btn-hub').style.display = 'none';</script><button id="btn-reload" style="flex:1;padding:8px;border-radius:12px;font-weight:700;font-size:.85rem;">🔄 Neueste Version laden</button><span style="font-size:.7rem;color:var(--muted);white-space:nowrap;">Version 162</span></div>
 <div class="tr">
   <button id="btn-play" class="play-btn">▶ PLAY</button>
   <button id="btn-newhit">🎲 Shuffle</button>
@@ -5868,13 +5868,15 @@ try { if (!STYLES[st.style]) setStyle('dance'); } catch (e) {}
   const beep = () => { try { initAudio(); ctx.resume(); const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = 660; g.gain.setValueAtTime(.0001, ctx.currentTime); g.gain.exponentialRampToValueAtTime(.25, ctx.currentTime + .02); g.gain.exponentialRampToValueAtTime(.0001, ctx.currentTime + .5); o.connect(g).connect(ctx.destination); o.start(); o.stop(ctx.currentTime + .55); } catch (e) {} };
   bar.querySelector('#tw-b').onclick = () => { beep(); t.textContent = '🔊 Du solltest jetzt einen Ton hören. Falls nicht: Medien-Lautstärke am Gerät hochdrehen.'; setTimeout(() => { bar.style.display = 'none'; }, 6000); };
   bar.querySelector('#tw-x').onclick = () => { bar.style.display = 'none'; dismissed = true; };
-  let dismissed = false, quiet = 0;
+  let dismissed = false, quiet = 0, stall = 0, lastStep = -1, healed = 0;
   ['pointerdown', 'keydown', 'touchstart'].forEach(ev => addEventListener(ev, () => { try { if (ctx && ctx.state === 'suspended') ctx.resume(); } catch (e) {} }, { passive: true, capture: true }));
   document.addEventListener('visibilitychange', () => { try { if (!document.hidden && ctx && ctx.state === 'suspended' && st.playing) ctx.resume(); } catch (e) {} });
   setInterval(() => {
     try {
-      if (!ctx || !st.playing) { quiet = 0; return; }
+      if (!ctx || !st.playing) { quiet = 0; stall = 0; lastStep = -1; return; }
+      if (stepN === lastStep && !st.songDone) { stall++; if (stall >= 3) { stall = 0; try { clearInterval(timer); nextT = ctx.currentTime + 0.08; timer = setInterval(tick, 25); tick(); } catch (e) {} } } else { stall = 0; lastStep = stepN; }
       if (ctx.state !== 'running') { try { ctx.resume(); } catch (e) {} quiet += 2; } else if (analyser) { const d = new Uint8Array(analyser.frequencyBinCount); analyser.getByteFrequencyData(d); let m = 0; for (let i = 0; i < d.length; i++) m = Math.max(m, d[i]); quiet = m < 2 ? quiet + 1 : 0; } else quiet = 0;
+      if (quiet === 6 && Date.now() - healed > 20000) { healed = Date.now(); try { const sg = st.songMode; stop(); setTimeout(() => { try { sg ? document.getElementById('btn-song').click() : play(); } catch (e) {} }, 250); } catch (e) {} }
       if (quiet >= 4 && !dismissed) { t.textContent = ctx.state !== 'running' ? '🔇 Dein Browser hat den Ton angehalten.' : '🔇 Es kommt kein Ton an.'; bar.style.display = 'flex'; } else if (quiet === 0) bar.style.display = 'none';
     } catch (e) {}
   }, 1000);
