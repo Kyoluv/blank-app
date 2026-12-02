@@ -270,7 +270,7 @@ button:disabled{ box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 2px 0 rgba(0
   </div>
   <div class="viz" id="viz"></div>
 </header>
-<div id="topbar" style="display:flex;gap:8px;align-items:center;margin:0 0 6px;"><a id="btn-hub" href="hub/" style="flex:1;padding:8px;border-radius:12px;font-weight:700;font-size:.85rem;text-align:center;text-decoration:none;color:#04121a;background:var(--accent);">🧭 Alle Apps (Hub)</a><script>if (window.top !== window.self) document.getElementById('btn-hub').style.display = 'none';</script><button id="btn-reload" style="flex:1;padding:8px;border-radius:12px;font-weight:700;font-size:.85rem;">🔄 Neueste Version laden</button><span style="font-size:.7rem;color:var(--muted);white-space:nowrap;">Version 149</span></div>
+<div id="topbar" style="display:flex;gap:8px;align-items:center;margin:0 0 6px;"><a id="btn-hub" href="hub/" style="flex:1;padding:8px;border-radius:12px;font-weight:700;font-size:.85rem;text-align:center;text-decoration:none;color:#04121a;background:var(--accent);">🧭 Alle Apps (Hub)</a><script>if (window.top !== window.self) document.getElementById('btn-hub').style.display = 'none';</script><button id="btn-reload" style="flex:1;padding:8px;border-radius:12px;font-weight:700;font-size:.85rem;">🔄 Neueste Version laden</button><span style="font-size:.7rem;color:var(--muted);white-space:nowrap;">Version 150</span></div>
 <div class="tr">
   <button id="btn-play" class="play-btn">▶ PLAY</button>
   <button id="btn-newhit">🎲 Shuffle</button>
@@ -782,6 +782,8 @@ const STYLES = {
     kick:'x...x...x...x...', snare:'....x.......x...', clap:false, hat:'x.x.x.x.x.x.x.x.', open:'..x...x...x...x.',
     bass:'.xx.xx.xx.xx.xx.', bassType:'saw', lead:'x.x.x..x.x.x..x.', leadType:'square', stab:'x.....x.......x.' }
 };
+/* v150: gespeicherte Misch-Stile früh wiederherstellen (Slots/Projekte können sie nennen) */
+try { JSON.parse(localStorage.getItem('musify-hybrids') || '[]').forEach(h => { if (h && h.key && h.def && !STYLES[h.key]) STYLES[h.key] = h.def; }); } catch (e) {}
 const FX_NAMES = ['autodj','acid','vocal','arp','sub','echo','gate','trem','phone','sweep','boom','laser','half','straight','build','scratch','stutter'];
 const FX_BUTTONS = { autodj:'btn-autodj', acid:'btn-acid', vocal:'btn-vocal', arp:'btn-arp', sub:'btn-sub', echo:'btn-echo',
   gate:'btn-gate', trem:'btn-trem', phone:'btn-phone', half:'btn-half', straight:'btn-groove', stutter:'btn-stutter' };
@@ -5024,6 +5026,267 @@ try { if (!STYLES[st.style]) setStyle('dance'); } catch (e) {}
     LAYS.forEach(([k, n]) => { const b = document.createElement('button'); b.dataset.l = k; b.textContent = n; b.addEventListener('click', e => { e.stopPropagation(); lay = k; lsSet('musify-lay', k); sheetOff = true; paint(); window.scrollTo({ top: 0 }); }); bar.appendChild(b); });
   }
   paint();
+})();
+
+/* ---------- v150: Revolution-Labor (Stil-Gene, Endlos-Song, Körper, Summen) ---------- */
+(function revolution() {
+  const css = document.createElement('style');
+  css.textContent = `
+  #c-rev .rv { border-top: 1px solid #22293a; padding: 10px 0 4px; margin-top: 8px; }
+  #c-rev .rv:first-child { border-top: none; margin-top: 0; }
+  #c-rev .rv h4 { margin: 0 0 6px; font-size: .92rem; color: var(--accent); }
+  #c-rev .rv p { margin: 4px 0 8px; font-size: .78rem; color: var(--muted); line-height: 1.35; }
+  #c-rev .rvrow { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 6px 0; }
+  #c-rev select { min-height: 40px; border-radius: 10px; background: #151b2b; color: #fff; border: 1px solid #2f3852; padding: 0 8px; flex: 1; min-width: 120px; }
+  #c-rev button { min-height: 40px; padding: 0 12px; border-radius: 12px; font-size: .85rem; }
+  #c-rev button.sel { background: var(--accent); color: #06121a; }
+  #c-rev .gene { display: grid; grid-template-columns: 90px repeat(3, 1fr); gap: 4px; align-items: center; font-size: .8rem; }
+  #c-rev .chip { background: #1a2133; border: 1px solid #2f3852; border-radius: 16px; min-height: 34px; padding: 0 10px; }
+  #rev-now { margin-left: auto; font-size: .7rem; color: var(--accent); font-weight: 400; padding-right: 8px; max-width: 55%; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #rev-msg { font-size: .8rem; color: #e6f2ff; min-height: 1.3em; margin-top: 6px; }
+  #rev-meter { height: 8px; border-radius: 4px; background: #151b2b; overflow: hidden; margin-top: 6px; }
+  #rev-meter i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .1s; }
+  `;
+  document.head.appendChild(css);
+
+  const GENES = {
+    rhythmus: ['kick', 'snare', 'clap', 'hat', 'open', 'swing', 'bpm'],
+    bass: ['bass', 'bassType', 'sub', 'bassMul'],
+    melodie: ['lead', 'leadType', 'stab'],
+    harmonie: ['scales', 'progs', 'dark', 'quiet', 'lp']
+  };
+  const GN = { rhythmus: 'Rhythmus', bass: 'Bass', melodie: 'Melodie', harmonie: 'Harmonie' };
+  const HUM = { pat: null, melody: null, bpm: null };
+  const $r = id => document.getElementById(id);
+  const baseName = k => (STYLES[k] ? STYLES[k].name : k);
+  const short = k => baseName(k).replace(/^\d+er\s*/, '').split(/[\s-]/)[0];
+  let hybrids = []; try { hybrids = JSON.parse(lsGet('musify-hybrids') || '[]'); } catch (e) {}
+  const saveHy = () => lsSet('musify-hybrids', JSON.stringify(hybrids));
+  function cross(A, B, pick, key) {
+    const a = STYLES[A], b = STYLES[B], d = Object.assign({}, a);
+    Object.keys(GENES).forEach(g => {
+      const from = pick[g] === 'B' ? b : a;
+      GENES[g].forEach(f => { if (from[f] === undefined) delete d[f]; else d[f] = from[f]; });
+    });
+    if (pick.melodie === 'H' && HUM.pat) d.lead = HUM.pat;
+    d.name = short(A) + '×' + short(B);
+    return d;
+  }
+  function useStyle(key, def, keepBpm) {
+    STYLES[key] = def;
+    if (typeof CHST !== 'undefined' && !CHST[key]) { const src = (typeof CHST !== 'undefined' && (CHST[def.__h] || CHST[def.__a])) || null; if (src) CHST[key] = src; }
+    const lock = st.melodyLock; st.melodyLock = lock;
+    setStyle(key, keepBpm);
+  }
+
+  /* ---------- Karte bauen ---------- */
+  const card = document.createElement('div'); card.className = 'card'; card.id = 'c-rev'; card.dataset.tab = 'play';
+  const keys = Object.keys(STYLES).filter(k => !/^x_/.test(k));
+  const opts = k0 => keys.map(k => '<option value="' + k + '"' + (k === k0 ? ' selected' : '') + '>' + STYLES[k].name + '</option>').join('');
+  card.innerHTML = '<div class="label"><span>🧬 Revolution-Labor</span><span id="rev-now"></span></div><div class="cbody">'
+    + '<div class="rv"><h4>1 · Stil-Gene kreuzen</h4><p>Jeder Stil besteht aus vier Genen. Nimm zwei Stile und wähle, von wem jedes Gen kommt. Daraus entsteht ein neues Genre.</p>'
+    + '<div class="rvrow"><select id="rv-a">' + opts('techno') + '</select><b>×</b><select id="rv-b">' + opts('dance') + '</select></div>'
+    + Object.keys(GENES).map(g => '<div class="gene" data-g="' + g + '"><span>' + GN[g] + '</span><button data-v="A">A</button><button data-v="B">B</button>' + (g === 'melodie' ? '<button data-v="H" id="rv-h" disabled>🎤</button>' : '<span></span>') + '</div>').join('')
+    + '<div class="rvrow"><button id="rv-rand">🎲 Zufällig kreuzen</button><button id="rv-try">▶ Probieren</button><button id="rv-keep">💾 Behalten</button></div>'
+    + '<div class="rvrow" id="rv-saved"></div></div>'
+    + '<div class="rv"><h4>2 · ∞ Endlos-Song</h4><p>Der Song wiederholt sich nie: Melodie, Tempo, Harmonie und sogar die Stil-Gene wandeln sich langsam. Abends wird er weicher, mittags heller.</p>'
+    + '<div class="rvrow"><button id="en-on">∞ Aus</button><select id="en-lv"><option value="1">Ruhig</option><option value="2" selected>Normal</option><option value="3">Wild</option></select><button id="en-now">⚡ Jetzt wandeln</button></div><div id="en-info" style="font-size:.78rem;color:var(--muted)"></div></div>'
+    + '<div class="rv"><h4>3 · Körper-Steuerung</h4><p>Neigen steuert das Spielfeld. Klatschen löst Variationen aus (zweimal = Chill-Break). Kamera: Bewegung macht mehr Energie. Am besten mit Kopfhörern.</p>'
+    + '<div class="rvrow"><button id="bd-tilt">📱 Neigen: aus</button><button id="bd-clap">👏 Klatschen: aus</button><button id="bd-cam">📷 Bewegung: aus</button></div><div id="bd-info" style="font-size:.78rem;color:var(--muted)"></div></div>'
+    + '<div class="rv"><h4>4 · Summen oder Klopfen</h4><p>Summe oder klopfe 5 Sekunden. Musify macht daraus eine Melodie, einen Rhythmus und das Tempo.</p>'
+    + '<div class="rvrow"><button id="hm-rec">🎤 5 Sekunden aufnehmen</button><button id="hm-lock">🔓 Melodie nicht festhalten</button></div><div id="rev-meter"><i></i></div><div id="rev-msg"></div></div>'
+    + '<div class="rv"><div class="rvrow"><button id="rv-all" style="flex:1;min-height:48px;font-weight:700">🚀 Alles zusammen starten</button></div></div></div>';
+  const anchor = $r('c-style'); anchor.after(card);
+  card.classList.add('fold'); if (lsGet('musify-rev-open') !== '1') card.classList.add('shut');
+  card.querySelector(':scope > .label').addEventListener('click', e => { if (e.target.closest('button,select')) return; const open = card.classList.contains('shut'); card.classList.toggle('shut', !open); lsSet('musify-rev-open', open ? '1' : '0'); });
+
+  const pick = { rhythmus: 'A', bass: 'B', melodie: 'A', harmonie: 'B' };
+  function paintPick() { card.querySelectorAll('.gene').forEach(r => r.querySelectorAll('button').forEach(b => b.classList.toggle('sel', pick[r.dataset.g] === b.dataset.v))); }
+  card.querySelectorAll('.gene button').forEach(b => b.addEventListener('click', () => { pick[b.closest('.gene').dataset.g] = b.dataset.v; paintPick(); }));
+  paintPick();
+  const curKey = () => 'x_' + $r('rv-a').value + '_' + $r('rv-b').value + '_' + ['rhythmus', 'bass', 'melodie', 'harmonie'].map(g => pick[g]).join('');
+  function tryCross() {
+    const A = $r('rv-a').value, B = $r('rv-b').value; if (A === B) { say('Wähle zwei verschiedene Stile.'); return null; }
+    const key = curKey(), def = cross(A, B, pick, key); def.__a = A; def.__h = pick.harmonie === 'B' ? B : A;
+    useStyle(key, def, false); now(); if (!st.playing) { try { play(); } catch (e) {} }
+    return key;
+  }
+  $r('rv-try').addEventListener('click', tryCross);
+  $r('rv-rand').addEventListener('click', () => {
+    const ks = keys.slice(); const A = ks[Math.floor(Math.random() * ks.length)]; let B; do { B = ks[Math.floor(Math.random() * ks.length)]; } while (B === A);
+    $r('rv-a').value = A; $r('rv-b').value = B; ['rhythmus', 'bass', 'melodie', 'harmonie'].forEach(g => { pick[g] = Math.random() < .5 ? 'A' : 'B'; }); paintPick(); tryCross();
+  });
+  function paintSaved() {
+    const box = $r('rv-saved'); box.textContent = ''; if (!hybrids.length) { box.textContent = 'Noch keine eigenen Stile gespeichert.'; box.style.cssText = 'font-size:.75rem;color:var(--muted)'; return; }
+    box.style.cssText = '';
+    hybrids.forEach((h, i) => { const b = document.createElement('button'); b.className = 'chip'; b.textContent = h.def.name; b.addEventListener('click', () => { STYLES[h.key] = h.def; useStyle(h.key, h.def, false); now(); }); const x = document.createElement('button'); x.className = 'chip'; x.textContent = '✕'; x.style.minWidth = '34px'; x.addEventListener('click', () => { hybrids.splice(i, 1); saveHy(); paintSaved(); }); box.append(b, x); });
+  }
+  $r('rv-keep').addEventListener('click', () => {
+    const key = tryCross(); if (!key) return; if (hybrids.some(h => h.key === key)) { say('Diesen Stil hast du schon.'); return; }
+    hybrids.push({ key, def: STYLES[key] }); saveHy(); paintSaved(); say('Gespeichert als „' + STYLES[key].name + '". Du findest ihn unten in der Liste.');
+  });
+  paintSaved();
+  function say(t) { $r('rev-msg').textContent = t; }
+
+  /* ---------- Endlos ---------- */
+  const EN = { on: false, lv: 2, bars: 0, vars: 0, base: st.bpm };
+  function sun() { const h = new Date().getHours() + new Date().getMinutes() / 60; return Math.max(0, Math.sin(Math.PI * (h - 6) / 16)); }
+  function dayName() { const h = new Date().getHours(); return h < 6 ? 'Nacht' : h < 11 ? 'Morgen' : h < 17 ? 'Tag' : h < 22 ? 'Abend' : 'Nacht'; }
+  function mutateMelody(n) {
+    if (st.melodyLock && EN.lv < 3) return; const m = st.melody.slice();
+    for (let k = 0; k < n; k++) { const i = Math.floor(Math.random() * (m.length - 1)); m[i] = Math.max(0, Math.min(9, m[i] + [-2, -1, 1, 2][Math.floor(Math.random() * 4)])); }
+    st.melody = m;
+  }
+  function driftGene() {
+    const cur = STYLES[st.style], others = keys.filter(k => k !== 'dance' || true), B = others[Math.floor(Math.random() * others.length)], gs = Object.keys(GENES), g = gs[Math.floor(Math.random() * gs.length)];
+    const d = Object.assign({}, cur), from = STYLES[B]; GENES[g].forEach(f => { if (g === 'rhythmus' && f === 'bpm') return; if (from[f] === undefined) delete d[f]; else d[f] = from[f]; });
+    d.name = cur.name.split('+')[0].slice(0, 14) + '+' + short(B).slice(0, 6); d.__a = cur.__a || st.style; d.__h = cur.__h;
+    const lock = st.melodyLock, mel = st.melody.slice(); st.melodyLock = true; STYLES.x_endless = d; setStyle('x_endless', true); st.melodyLock = lock; st.melody = mel; EN.vars++;
+    say('Gen-Wandel: ' + GN[g] + ' von ' + baseName(B));
+  }
+  function evolve(bar) {
+    if (!EN.on || st.songMode) return; EN.bars++;
+    const lv = EN.lv;
+    if (bar % 2 === 0) mutateMelody(lv);
+    if (bar % 8 === 0 && bar > 0) { const base = EN.base, nb = Math.max(base - 6 * lv, Math.min(base + 6 * lv, st.bpm + (Math.random() - .5) * 2 * lv)); st.bpm = nb; const s = $('#bpm-slider'); if (s) s.value = nb; const v = $('#bpm-val'); if (v) v.textContent = Math.round(nb); EN.vars++; }
+    if (bar % 8 === 4) { setMix('tone', Math.max(.35, Math.min(1, .5 + .45 * sun()))); }
+    if (bar % 16 === 8 && bar > 0) { const lock = st.melodyLock, mel = st.melody.slice(); st.melodyLock = true; st.seed = (Math.imul(st.seed, 1664525) + 1013904223) >>> 0; regen(); st.melodyLock = lock; st.melody = mel; EN.vars++; }
+    if (bar % 32 === 24 && lv >= 2) driftGene();
+    if (bar % 4 === 0) paintEn();
+  }
+  function paintEn() { $r('en-info').textContent = EN.on ? ('Takt ' + EN.bars + ' · ' + EN.vars + ' Wandlungen · ' + dayName() + ' (Helligkeit ' + Math.round((.5 + .45 * sun()) * 100) + '%)') : ''; }
+  const _adj = autoDJ; autoDJ = function (bar) { _adj(bar); try { evolve(bar); } catch (e) {} };
+  function setEndless(on) { EN.on = on; EN.base = st.bpm; EN.bars = 0; EN.vars = 0; $r('en-on').textContent = on ? '∞ An' : '∞ Aus'; $r('en-on').classList.toggle('sel', on); paintEn(); now(); if (on && !st.playing) { try { play(); } catch (e) {} } }
+  $r('en-on').addEventListener('click', () => setEndless(!EN.on));
+  $r('en-lv').addEventListener('change', e => { EN.lv = +e.target.value; });
+  $r('en-now').addEventListener('click', () => { const keep = EN.on; EN.on = true; mutateMelody(3); driftGene(); EN.on = keep; });
+
+  /* ---------- Körper ---------- */
+  const BD = { tilt: false, clap: false, cam: false, base: null, clapAt: 0, lastClap: 0, mic: null, vid: null };
+  function bdMsg(t) { $r('bd-info').textContent = t; }
+  let lastPad = 0;
+  function onTilt(e) {
+    if (!BD.tilt || e.beta == null) return; const now_ = performance.now(); if (now_ - lastPad < 50) return; lastPad = now_;
+    const a = (screen.orientation && screen.orientation.angle) || 0; let x, y;
+    if (a === 90) { x = e.beta; y = -e.gamma; } else if (a === 270) { x = -e.beta; y = e.gamma; } else { x = e.gamma; y = e.beta; }
+    if (!BD.base) BD.base = [x, y]; const px = Math.max(0, Math.min(1, .5 + (x - BD.base[0]) / 70)); const py = BD.cam ? st.py : Math.max(0, Math.min(1, .5 + (y - BD.base[1]) / 70));
+    setPad(px, py);
+  }
+  window.addEventListener('deviceorientation', onTilt);
+  function setBtn(id, on, label) { const b = $r(id); b.textContent = label + (on ? 'an' : 'aus'); b.classList.toggle('sel', on); }
+  async function setTilt(on) {
+    if (on && typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission) { try { if (await DeviceOrientationEvent.requestPermission() !== 'granted') { bdMsg('Neigen wurde nicht erlaubt.'); return; } } catch (e) {} }
+    BD.tilt = on; BD.base = null; setBtn('bd-tilt', on, '📱 Neigen: '); bdMsg(on ? 'Halte das Tablet bequem und neige es: links/rechts = Klang, vor/zurück = Energie.' : ''); now();
+  }
+  $r('bd-tilt').addEventListener('click', () => setTilt(!BD.tilt));
+  async function getMic() { if (BD.mic) return BD.mic; const s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: false } }); BD.mic = s; return s; }
+  let clapTimer = null, clapAC = null, clapAn = null, avg = .02;
+  async function setClap(on) {
+    if (!on) { BD.clap = false; clearInterval(clapTimer); setBtn('bd-clap', false, '👏 Klatschen: '); bdMsg(''); now(); return; }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { bdMsg('Dieses Gerät kann kein Mikrofon nutzen.'); return; }
+    try {
+      const s = await getMic(); clapAC = clapAC || new (window.AudioContext || window.webkitAudioContext)(); clapAn = clapAC.createAnalyser(); clapAn.fftSize = 1024; clapAC.createMediaStreamSource(s).connect(clapAn);
+      const buf = new Float32Array(clapAn.fftSize); BD.clap = true; avg = .02; setBtn('bd-clap', true, '👏 Klatschen: '); bdMsg('Klatsche einmal = Variation, zweimal schnell = Chill-Break.');
+      clearInterval(clapTimer); clapTimer = setInterval(() => {
+        clapAn.getFloatTimeDomainData(buf); let e = 0; for (let i = 0; i < buf.length; i++) e += buf[i] * buf[i]; const rms = Math.sqrt(e / buf.length);
+        const t = performance.now(); if (rms > Math.max(.16, avg * 5) && t - BD.lastClap > 280) { onClap(t); BD.lastClap = t; } avg += (rms - avg) * .03;
+      }, 30); now();
+    } catch (e) { bdMsg('Mikrofon nicht erlaubt oder nicht vorhanden.'); }
+  }
+  function onClap(t) {
+    if (t - BD.clapAt < 650) { BD.clapAt = 0; try { setChill(!st.chill); } catch (e) {} bdMsg('👏👏 Chill-Break umgeschaltet'); return; }
+    BD.clapAt = t; setTimeout(() => { if (BD.clapAt === t) { BD.clapAt = 0; if (EN.on) { const k = EN.on; mutateMelody(3); driftGene(); } else { try { newHit(); } catch (e) {} } bdMsg('👏 Variation!'); } }, 650);
+  }
+  $r('bd-clap').addEventListener('click', () => setClap(!BD.clap));
+  let camTimer = null, camV = null, camCv = null, prev = null, motion = 0;
+  async function setCam(on) {
+    if (!on) { BD.cam = false; clearInterval(camTimer); if (camV && camV.srcObject) camV.srcObject.getTracks().forEach(t => t.stop()); setBtn('bd-cam', false, '📷 Bewegung: '); bdMsg(''); now(); return; }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { bdMsg('Dieses Gerät kann keine Kamera nutzen.'); return; }
+    try {
+      const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: 160, height: 120 } });
+      camV = camV || document.createElement('video'); camV.muted = true; camV.playsInline = true; camV.srcObject = s; await camV.play().catch(() => {});
+      camCv = camCv || document.createElement('canvas'); camCv.width = 48; camCv.height = 36; const cx = camCv.getContext('2d', { willReadFrequently: true }); prev = null; BD.cam = true; motion = 0;
+      setBtn('bd-cam', true, '📷 Bewegung: '); bdMsg('Bewege dich vor der Kamera: mehr Bewegung = mehr Energie. Kein Bild wird gespeichert.');
+      clearInterval(camTimer); camTimer = setInterval(() => {
+        try { cx.drawImage(camV, 0, 0, 48, 36); const d = cx.getImageData(0, 0, 48, 36).data; const cur = new Uint8Array(48 * 36); for (let i = 0; i < cur.length; i++) cur[i] = (d[i * 4] + d[i * 4 + 1] + d[i * 4 + 2]) / 3;
+          if (prev) { let sum = 0; for (let i = 0; i < cur.length; i++) sum += Math.abs(cur[i] - prev[i]); const m = sum / cur.length / 255; motion += (Math.min(1, m * 12) - motion) * .25; setPad(BD.tilt ? st.px : st.px, 1 - .9 * motion); } prev = cur; } catch (e) {}
+      }, 120); now();
+    } catch (e) { bdMsg('Kamera nicht erlaubt oder nicht vorhanden.'); }
+  }
+  $r('bd-cam').addEventListener('click', () => setCam(!BD.cam));
+
+  /* ---------- Summen / Klopfen ---------- */
+  function detectPitch(buf, sr) {
+    let e = 0; for (let i = 0; i < buf.length; i++) e += buf[i] * buf[i]; const rms = Math.sqrt(e / buf.length); if (rms < .012) return { rms, f: 0 };
+    const minL = Math.floor(sr / 900), maxL = Math.min(Math.floor(sr / 70), (buf.length >> 1) - 1); let best = 0, bl = 0; const n = buf.length - maxL;
+    const c = new Float32Array(maxL + 2); let c0 = 0; for (let i = 0; i < n; i++) c0 += buf[i] * buf[i];
+    for (let L = minL; L <= maxL; L++) { let s = 0; for (let i = 0; i < n; i++) s += buf[i] * buf[i + L]; c[L] = s / (c0 || 1); }
+    for (let L = minL + 1; L < maxL; L++) if (c[L] > c[L - 1] && c[L] >= c[L + 1] && c[L] > best) { best = c[L]; bl = L; if (best > .9) break; }
+    if (best < .55 || !bl) return { rms, f: 0 };
+    const a = c[bl - 1], b = c[bl], d = c[bl + 1], den = a - 2 * b + d, sh = den ? .5 * (a - d) / den : 0; return { rms, f: sr / (bl + sh), q: best };
+  }
+  function analyzeHum(frames, scaleNotes) {
+    const midi = f => 69 + 12 * Math.log2(f / 440);
+    const notes = []; let cur = null;
+    frames.forEach(fr => { if (fr.f > 0) { const m = midi(fr.f); if (cur && Math.abs(m - cur.last) < 1.4 && fr.t - cur.lt < .16) { cur.ms.push(m); cur.last = m; cur.lt = fr.t; } else { if (cur) notes.push(cur); cur = { t: fr.t, ms: [m], last: m, lt: fr.t }; } } else if (cur && fr.t - cur.lt > .16) { notes.push(cur); cur = null; } });
+    if (cur) notes.push(cur);
+    const nn = notes.filter(n => n.ms.length >= 3).map(n => ({ t: n.t, m: n.ms.slice().sort((a, b) => a - b)[n.ms.length >> 1] }));
+    // Klopf-Einsätze aus der Lautstärke
+    const on = []; let low = 1, lastOn = -9; const rmsA = frames.map(f => f.rms); const mx = Math.max(.001, ...rmsA);
+    frames.forEach((f, i) => { if (i > 0 && f.rms > mx * .35 && rmsA[i - 1] < f.rms * .6 && f.t - lastOn > .12) { on.push(f.t); lastOn = f.t; } });
+    const times = (nn.length >= 2 ? nn.map(n => n.t) : on);
+    let bpm = null; if (times.length >= 3) { const iois = []; for (let i = 1; i < times.length; i++) iois.push(times[i] - times[i - 1]); iois.sort((a, b) => a - b); let b = 60 / iois[iois.length >> 1]; while (b < 80) b *= 2; while (b > 170) b /= 2; bpm = Math.round(b); }
+    let pat = null; if (times.length >= 2) { const bpmUse = bpm || 120, step = 60 / bpmUse / 4, t0 = times[0], arr = Array(16).fill('.'); times.forEach(t => { const k = Math.round((t - t0) / step) % 16; arr[(k + 16) % 16] = 'x'; }); if (arr.filter(c => c === 'x').length >= 2) pat = arr.join(''); }
+    let melody = null; if (nn.length >= 3) {
+      const ref = nn.map(n => n.m).sort((a, b) => a - b)[1 >= nn.length ? 0 : 0]; const sc = scaleNotes.slice(0, 7);
+      const deg = n => { const semi = Math.round(n.m - ref); const oct = Math.floor(semi / 12), r = ((semi % 12) + 12) % 12; let bi = 0, bd = 99; sc.forEach((s, i) => { const d = Math.abs(s - r); if (d < bd) { bd = d; bi = i; } }); return oct * 7 + bi; };
+      const pick = []; const take = Math.min(9, nn.length); for (let i = 0; i < take; i++) pick.push(nn[Math.floor(i * nn.length / take)]);
+      melody = pick.map(n => Math.max(0, Math.min(9, deg(n) + 3))); while (melody.length < 9) melody.push(melody[melody.length - 1 - (melody.length % 2)]); melody = melody.slice(0, 9); melody[8] = 0;
+    }
+    return { notes: nn.length, hits: on.length, bpm, pat, melody };
+  }
+  window.__rev = { detectPitch, analyzeHum, cross };
+  let humBusy = false;
+  async function recordHum() {
+    if (humBusy) return; if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { say('Dieses Gerät kann kein Mikrofon nutzen.'); return; }
+    humBusy = true; const btn = $r('hm-rec'); btn.disabled = true;
+    try {
+      const s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: true } });
+      const ac = new (window.AudioContext || window.webkitAudioContext)(); const an = ac.createAnalyser(); an.fftSize = 2048; ac.createMediaStreamSource(s).connect(an);
+      const buf = new Float32Array(an.fftSize), frames = [], t0 = performance.now(), meter = $r('rev-meter').firstChild;
+      say('🎤 Los! Summe oder klopfe …');
+      await new Promise(res => { const iv = setInterval(() => { an.getFloatTimeDomainData(buf); const r = detectPitch(buf, ac.sampleRate), t = (performance.now() - t0) / 1000; frames.push({ t, rms: r.rms, f: r.f }); meter.style.width = Math.min(100, r.rms * 600) + '%'; if (t >= 5) { clearInterval(iv); res(); } }, 40); });
+      s.getTracks().forEach(t => t.stop()); try { ac.close(); } catch (e) {} meter.style.width = '0';
+      const res = analyzeHum(frames, SCALES[st.scaleIdx].notes);
+      if (!res.melody && !res.pat) { say('Ich habe nichts Klares gehört. Summe lauter und gleichmäßiger, oder klopfe deutlich.'); }
+      else applyHum(res);
+    } catch (e) { say('Mikrofon nicht erlaubt oder nicht vorhanden.'); }
+    humBusy = false; btn.disabled = false;
+  }
+  function applyHum(res) {
+    const parts = []; const d = Object.assign({}, STYLES[st.style]);
+    if (res.melody) { st.melody = res.melody; st.melodyLock = true; HUM.melody = res.melody; parts.push(res.notes + ' Töne als Melodie'); }
+    if (res.pat) { d.lead = res.pat; HUM.pat = res.pat; parts.push('Rhythmus'); $r('rv-h').disabled = false; }
+    if (res.bpm) { d.bpm = res.bpm; st.bpm = res.bpm; const s = $('#bpm-slider'); if (s) s.value = res.bpm; const v = $('#bpm-val'); if (v) v.textContent = res.bpm; parts.push(res.bpm + ' BPM'); }
+    d.name = 'Gesummt'; d.__a = st.style; d.__h = STYLES[st.style].__h; STYLES.x_hum = d; setStyle('x_hum', true);
+    if (res.pat) { st.beat = Object.assign(styleBeat(), st.beat || {}, { lead: res.pat }); try { renderBeat(); } catch (e) {} }
+    setLockBtn(); say('✔ Übernommen: ' + parts.join(', ') + '. Drück PLAY oder probiere die anderen Funktionen: die Melodie bleibt erhalten.'); now(); if (!st.playing) { try { play(); } catch (e) {} }
+  }
+  function setLockBtn() { $r('hm-lock').textContent = st.melodyLock ? '🔒 Melodie festgehalten' : '🔓 Melodie nicht festhalten'; $r('hm-lock').classList.toggle('sel', !!st.melodyLock); }
+  $r('hm-rec').addEventListener('click', recordHum);
+  $r('hm-lock').addEventListener('click', () => { st.melodyLock = !st.melodyLock; setLockBtn(); now(); });
+  setLockBtn();
+
+  /* ---------- Alles zusammen & Statuszeile ---------- */
+  function now() {
+    const p = []; p.push(STYLES[st.style] ? STYLES[st.style].name : ''); if (EN.on) p.push('∞'); if (BD.tilt) p.push('📱'); if (BD.clap) p.push('👏'); if (BD.cam) p.push('📷'); if (st.melodyLock) p.push('🔒');
+    $r('rev-now').textContent = p.join(' · ');
+  }
+  $r('rv-all').addEventListener('click', async () => {
+    $r('rv-rand').click(); setEndless(true); $r('en-lv').value = '2'; EN.lv = 2; await setTilt(true);
+    bdMsg('Alles an: Zufalls-Genre, Endlos-Modus und Neigen. Klatschen und Kamera schaltest du selbst zu.');
+  });
+  setInterval(now, 2000); now();
 })();
 
 </script>
