@@ -270,7 +270,7 @@ button:disabled{ box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 2px 0 rgba(0
   </div>
   <div class="viz" id="viz"></div>
 </header>
-<div id="topbar" style="display:flex;gap:8px;align-items:center;margin:0 0 6px;"><a id="btn-hub" href="hub/" style="flex:1;padding:8px;border-radius:12px;font-weight:700;font-size:.85rem;text-align:center;text-decoration:none;color:#04121a;background:var(--accent);">🧭 Alle Apps (Hub)</a><script>if (window.top !== window.self) document.getElementById('btn-hub').style.display = 'none';</script><button id="btn-reload" style="flex:1;padding:8px;border-radius:12px;font-weight:700;font-size:.85rem;">🔄 Neueste Version laden</button><span style="font-size:.7rem;color:var(--muted);white-space:nowrap;">Version 162</span></div>
+<div id="topbar" style="display:flex;gap:8px;align-items:center;margin:0 0 6px;"><a id="btn-hub" href="hub/" style="flex:1;padding:8px;border-radius:12px;font-weight:700;font-size:.85rem;text-align:center;text-decoration:none;color:#04121a;background:var(--accent);">🧭 Alle Apps (Hub)</a><script>if (window.top !== window.self) document.getElementById('btn-hub').style.display = 'none';</script><button id="btn-reload" style="flex:1;padding:8px;border-radius:12px;font-weight:700;font-size:.85rem;">🔄 Neueste Version laden</button><span style="font-size:.7rem;color:var(--muted);white-space:nowrap;">Version 163</span></div>
 <div class="tr">
   <button id="btn-play" class="play-btn">▶ PLAY</button>
   <button id="btn-newhit">🎲 Shuffle</button>
@@ -1116,7 +1116,7 @@ function makeImpulse(ctx) {
   return b;
 }
 const SAFE_CLIP = (() => { const c = new Float32Array(4096); for (let i = 0; i < 4096; i++) { const x = i / 2047.5 - 1, a = Math.abs(x), y = a < 0.8 ? a : 0.8 + 0.185 * Math.tanh((a - 0.8) / 0.185); c[i] = x < 0 ? -y : y; } return c; })();
-const LIMIT = (() => { const c = new Float32Array(2048); for (let i = 0; i < 2048; i++) { const x = i / 1024 - 1; c[i] = Math.tanh(x * 1.0) / Math.tanh(1.0); } return c; })();
+const LIMIT = (() => { const c = new Float32Array(2048); for (let i = 0; i < 2048; i++) { const x = i / 1024 - 1, a = Math.abs(x), y = a < 0.72 ? a : 0.72 + 0.26 * Math.tanh((a - 0.72) / 0.26); c[i] = x < 0 ? -y : y; } return c; })();
 function buildChain(ctx) {
   const mk = () => ctx.createGain();
   const vox = mk(), drums = mk(), bass = mk(), lead = mk(), pad = mk(), fx = mk(), dB = mk(), dL = mk(), dP = mk(), mixBus = mk(), gtr = mk(), horn = mk(), tuba = mk(), bone = mk(), dG = mk(), dH = mk();
@@ -1146,7 +1146,7 @@ function buildChain(ctx) {
   filt.type = 'lowpass'; filt.frequency.value = 18000; fb.gain.value = 0.45; wet.gain.value = 0; delay.delayTime.value = 0.36;
   comp.threshold.value = -19; comp.knee.value = 12; comp.ratio.value = 4; comp.attack.value = 0.003; comp.release.value = 0.16;
   lim.curve = LIMIT; try { lim.oversample = '2x'; } catch (e) {}
-  master.gain.value = 0.9;
+  master.gain.value = 0.98;
   { const sat = ctx.createWaveShaper(); sat.curve = SAFE_CLIP; try { sat.oversample = '2x'; } catch (e) {} const rawConnect = AudioNode.prototype.connect.bind(master); rawConnect(sat); master.connect = function (d, a, b) { return sat.connect(d, a, b); }; master.disconnect = function () { try { sat.disconnect.apply(sat, arguments); } catch (e) {} }; }
   const widen = (src, ms, amt) => { const m = ctx.createChannelMerger(2), d = ctx.createDelay(0.05), g = mk(); d.delayTime.value = ms / 1000; g.gain.value = amt; src.connect(m, 0, 0); src.connect(d); d.connect(m, 0, 1); src.connect(g); g.connect(m, 0, 1); m.connect(mixBus); };
   const dk = {}, PAN = { hat: 0.32, open: -0.3, tom: -0.22, cl: 0.14 }; ['kick', 'snare', 'cl', 'hat', 'open', 'tom'].forEach(k => { dk[k] = mk(); if (PAN[k]) { const pn = ctx.createStereoPanner(); pn.pan.value = PAN[k]; dk[k].connect(pn); pn.connect(drums); } else dk[k].connect(drums); });
@@ -1195,7 +1195,7 @@ function applyMix(ch, mix, now, ramp) {
   set(ch.eqAir.gain, -14 + 20 * (mix.tone == null ? 0.8 : mix.tone));
   set(ch.drums.gain, mix.drums * 0.68); set(ch.bass.gain, mix.bass * 1.1); set(ch.lead.gain, mix.lead); set(ch.pad.gain, mix.pad * 0.75);
   set(ch.gtr.gain, (mix.gtr == null ? 0.75 : mix.gtr) * 1.1); set(ch.horn.gain, (mix.horn == null ? 0.75 : mix.horn) * 1.1); set(ch.tuba.gain, (mix.tuba == null ? 0.8 : mix.tuba) * 1.1); set(ch.bone.gain, (mix.bone == null ? 0.8 : mix.bone) * 1.1);
-  set(ch.rvSend.gain, mix.hall * 0.9 + (ch.worldHall || 0)); set(ch.vox.gain, (mix.vox == null ? 0.8 : mix.vox) * 1.3); set(ch.drive.gain, 0.65 + mix.loud * 0.95);
+  set(ch.rvSend.gain, mix.hall * 0.9 + (ch.worldHall || 0)); set(ch.vox.gain, (mix.vox == null ? 0.8 : mix.vox) * 1.3); set(ch.drive.gain, 0.55 + mix.loud * 0.7);
 }
 function duckAt(ch, t, S, dur) {
   const p = S.mix.pump; if (p <= 0.02) return;
@@ -5882,6 +5882,32 @@ try { if (!STYLES[st.style]) setStyle('dance'); } catch (e) {}
   }, 1000);
   const pop = document.getElementById('pop'); if (pop) { const b = document.createElement('button'); b.textContent = '🔊 Soundtest (Piepton)'; b.style.cssText = 'min-height:44px;width:100%;margin-top:8px;border-radius:12px'; b.onclick = () => { beep(); bar.style.display = 'flex'; t.textContent = '🔊 Piepton gespielt. Hörst du ihn nicht: Medien-Lautstärke und Stumm-Schalter prüfen.'; setTimeout(() => { bar.style.display = 'none'; }, 7000); }; pop.appendChild(b); }
   const sr = document.getElementById('st-row'); if (sr) { const b = document.createElement('button'); b.textContent = '🔊 Soundtest'; b.onclick = () => { beep(); bar.style.display = 'flex'; t.textContent = '🔊 Piepton gespielt. Hörst du ihn nicht: Medien-Lautstärke und Stumm-Schalter prüfen.'; setTimeout(() => { bar.style.display = 'none'; }, 7000); }; sr.appendChild(b); }
+})();
+
+/* ---------- v163: Songs klingen verschieden (Persönlichkeit pro Song) + weniger Übersteuern ---------- */
+(function persona() {
+  const pickR = (r, a) => a[Math.floor(r() * a.length)];
+  const mut = (str, r, add, del, keep) => { if (!str || str.length !== 16) return str; let o = ''; for (let i = 0; i < 16; i++) { const on = str[i] === 'x'; if (keep && keep.includes(i)) { o += str[i]; continue; } o += on ? (r() < del ? '.' : 'x') : (r() < add ? 'x' : '.'); } return o; };
+  const LT = () => { const s = new Set(); Object.values(STYLES).forEach(x => { if (x.leadType) s.add(x.leadType); }); ['pluck', 'bell', 'brass', 'supersaw', 'square', 'marimba', 'twang'].forEach(x => s.add(x)); return [...s]; };
+  function apply() {
+    if (st.blank) return; const r = rng((st.seed ^ 0x9e3779b9) >>> 0), sty = STYLES[st.style]; if (!sty) return;
+    if (sty.bpm) { st.bpm = Math.round(sty.bpm * (0.88 + r() * 0.28)); const sl = document.getElementById('bpm-slider'); if (sl) sl.value = st.bpm; const bv = document.getElementById('bpm-val'); if (bv) bv.textContent = st.bpm; }
+    if (sty.swing != null) st.swingX = Math.max(0, Math.min(.4, sty.swing + (r() - .4) * .12));
+    const b = styleBeat();
+    b.kick = mut(b.kick, r, .1, .1, [0, 8]); b.hat = mut(b.hat, r, .14, .12); b.open = mut(b.open, r, .08, .1); b.snare = mut(b.snare, r, .03, .05, [4, 12]); b.cl = mut(b.cl, r, .03, .08);
+    if (b.bass) b.bass = mut(b.bass, r, .08, .1, [0]); if (b.lead) b.lead = mut(b.lead, r, .08, .1); if (b.stab) b.stab = mut(b.stab, r, .1, .1);
+    st.beat = b; if (r() < .85) st.leadType = pickR(r, LT()); st.padWave = pickR(r, ['sawtooth', 'triangle', 'square', 'sine']);
+    if (r() < .4 && SCALES.length) { st.scaleIdx = Math.floor(r() * SCALES.length); st.scaleLock = false; }
+    const M = { tone: .35 + r() * .55, hall: r() < .25 ? .4 + r() * .35 : r() * .4, pad: .08 + r() * .42, bass: .55 + r() * .4, lead: .5 + r() * .45, pump: .1 + r() * .7, vary: .2 + r() * .7, drums: .65 + r() * .35 };
+    Object.keys(M).forEach(k => { try { setMix(k, M[k]); } catch (e) {} });
+    try { setPad(.25 + r() * .5, .08 + r() * .5); } catch (e) {}
+    try { if (!st.worldOff && r() < .3) setWorld(pickR(r, [0, 1, 2, 7, 11]), true); else if (!st.worldOff) setWorld(0, true); } catch (e) {}
+    try { Object.keys(st.fx).forEach(k => { if (st.fx[k] && k !== 'autodj') setFx(k, false); }); const f = r(); if (f < .18) setFx('echo', true); else if (f < .32) setFx('arp', true); else if (f < .4) setFx('gate', true); } catch (e) {}
+    try { updateStatus(); renderEditor(); renderBeat(); } catch (e) {}
+  }
+  const _nh = newHit; newHit = function (noUndo) { _nh.apply(this, arguments); try { apply(); } catch (e) { console.warn(e); } };
+  const _mh = megaHit; megaHit = function () { const r = _mh.apply(this, arguments); try { st.seed = (st.seed ^ 0x5bd1e995) >>> 0; const b = st.beat; apply(); } catch (e) {} return r; };
+  window.__persona = apply;
 })();
 
 </script>
