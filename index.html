@@ -270,7 +270,7 @@ button:disabled{ box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 2px 0 rgba(0
   </div>
   <div class="viz" id="viz"></div>
 </header>
-<div id="topbar" style="display:flex;gap:8px;align-items:center;margin:0 0 6px;"><a id="btn-hub" href="hub/" style="flex:1;padding:8px;border-radius:12px;font-weight:700;font-size:.85rem;text-align:center;text-decoration:none;color:#04121a;background:var(--accent);">🧭 Alle Apps (Hub)</a><script>if (window.top !== window.self) document.getElementById('btn-hub').style.display = 'none';</script><button id="btn-reload" style="flex:1;padding:8px;border-radius:12px;font-weight:700;font-size:.85rem;">🔄 Neueste Version laden</button><span style="font-size:.7rem;color:var(--muted);white-space:nowrap;">Version 151</span></div>
+<div id="topbar" style="display:flex;gap:8px;align-items:center;margin:0 0 6px;"><a id="btn-hub" href="hub/" style="flex:1;padding:8px;border-radius:12px;font-weight:700;font-size:.85rem;text-align:center;text-decoration:none;color:#04121a;background:var(--accent);">🧭 Alle Apps (Hub)</a><script>if (window.top !== window.self) document.getElementById('btn-hub').style.display = 'none';</script><button id="btn-reload" style="flex:1;padding:8px;border-radius:12px;font-weight:700;font-size:.85rem;">🔄 Neueste Version laden</button><span style="font-size:.7rem;color:var(--muted);white-space:nowrap;">Version 152</span></div>
 <div class="tr">
   <button id="btn-play" class="play-btn">▶ PLAY</button>
   <button id="btn-newhit">🎲 Shuffle</button>
@@ -5308,6 +5308,97 @@ try { if (!STYLES[st.style]) setStyle('dance'); } catch (e) {}
   const pop = document.getElementById('pop'); if (pop) pop.appendChild(btn);
   window.__ecoSet = m => { mode = m; apply(m === 'on'); };
   apply(mode === 'on');
+})();
+
+/* ---------- v152: ORBIT – radikal anderes Layout + Polyrhythmus-Ringe ---------- */
+(function orbit() {
+  const ROWS = [['kick', 'Kick', '#ff4d6d'], ['snare', 'Snare', '#ffb703'], ['hat', 'Hat', '#8ee3ef'], ['bass', 'Bass', '#9d7bff'], ['stab', 'Akkord', '#3ddc97']];
+  const ORB = { on: false, open: false, len: { kick: 16, snare: 16, hat: 16, bass: 16, stab: 16 }, pat: {}, flash: {} };
+  const PRESETS = { 'Gleich (16)': [16, 16, 16, 16, 16], 'Reich-Phasing': [16, 16, 15, 16, 14], 'Primzahlen': [16, 13, 11, 7, 5], 'Afro 12er': [12, 12, 16, 9, 12], 'Chaos': [16, 11, 9, 13, 7] };
+  const css = document.createElement('style');
+  css.textContent = `#orbit{position:fixed;inset:0;z-index:100000;background:radial-gradient(circle at 50% 50%,#10142a 0%,#05060d 70%);display:none;touch-action:none;user-select:none}
+  #orbit.on{display:block} #orbit canvas{position:absolute;inset:0;width:100%;height:100%}
+  #ob-top{position:absolute;left:0;right:0;top:0;padding:max(8px,env(safe-area-inset-top)) 10px 6px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;z-index:2}
+  #ob-top button,#ob-top select{min-height:42px;min-width:42px;border-radius:21px;border:1px solid #2f3852;background:rgba(20,26,45,.85);color:#fff;font-size:.85rem;padding:0 12px}
+  #ob-top button.sel{background:#00e5ff;color:#06121a}
+  #ob-hint{position:absolute;left:0;right:0;bottom:max(10px,env(safe-area-inset-bottom));text-align:center;font-size:.75rem;color:#7d8bb0;z-index:2;pointer-events:none}
+  #ob-name{position:absolute;left:0;right:0;bottom:36px;text-align:center;font-size:.95rem;color:#cfe;z-index:2;pointer-events:none;text-shadow:0 0 12px #000}`;
+  document.head.appendChild(css);
+  const root = document.createElement('div'); root.id = 'orbit';
+  root.innerHTML = '<canvas></canvas><div id="ob-top"><button id="ob-x">✕</button><button id="ob-pl">▶</button><button id="ob-bm">−</button><button id="ob-bp">+</button><button id="ob-s1">◀</button><button id="ob-s2">▶</button><button id="ob-eu">🎲 Euklid</button><select id="ob-pre"></select><button id="ob-en">∞</button><button id="ob-nm">⏏ Normal</button></div><div id="ob-name"></div><div id="ob-hint">Ringe antippen und ziehen = Töne setzen · Mitte ziehen = Energie &amp; Klang · jeder Ring darf eine andere Länge haben</div>';
+  document.body.appendChild(root);
+  const cv = root.querySelector('canvas'), g = cv.getContext('2d'), $o = id => document.getElementById(id);
+  Object.keys(PRESETS).forEach(k => { const o = document.createElement('option'); o.textContent = k; $o('ob-pre').appendChild(o); });
+  function loadPats() { const b = (typeof curBeat === 'function') ? curBeat() : {}; ROWS.forEach(([k]) => { const src = String(b[k] || '................'); const L = ORB.len[k]; let s = ''; for (let i = 0; i < L; i++) s += src[i % 16] === 'x' ? 'x' : '.'; ORB.pat[k] = s; }); }
+  function setLens(a) { ROWS.forEach(([k], i) => { const old = ORB.pat[k] || ''; const L = a[i]; ORB.len[k] = L; let s = ''; for (let j = 0; j < L; j++) s += (old[j % Math.max(1, old.length)] === 'x') ? 'x' : '.'; ORB.pat[k] = s; }); }
+  function euclid(k, L) { let s = '', b = 0; for (let i = 0; i < L; i++) { b += k; if (b >= L) { b -= L; s += 'x'; } else s += '.'; } return s; }
+  loadPats();
+  /* Wrapper: jeder Ring läuft mit eigener Länge */
+  const _ss = scheduleStep;
+  scheduleStep = function (c, ch, S, n, t, dur, live) {
+    if (!ORB.on || !live || S.songMode) return _ss(c, ch, S, n, t, dur, live);
+    const old = S.beat, b = Object.assign({}, old || {}), base = (typeof curBeat === 'function') ? null : null; let key;
+    ROWS.forEach(([k]) => { const P = ORB.pat[k], L = ORB.len[k]; const hit = P[n % L] === 'x'; const q = Array(16).fill('.'); q[n % 16] = hit ? 'x' : '.'; b[k] = q.join(''); if (hit) ORB.flash[k] = performance.now() + (t - c.currentTime) * 1000; });
+    if (!old) ROWS.length; const sb = old; S.beat = Object.assign(styleBeat(), b); try { return _ss(c, ch, S, n, t, dur, live); } finally { S.beat = sb; }
+  };
+  /* Zeichnen */
+  let W = 0, H = 0, cx = 0, cy = 0, R = 0, raf = 0, dpr = 1;
+  function size() { dpr = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; cx = W / 2; cy = H / 2 + 14; R = Math.min(W, H - 150) / 2 - 8; ringW = R * .13; padR = R * .22; g.setTransform(dpr, 0, 0, dpr, 0, 0); }
+  const ringR = i => [R, R * .84, R * .68, R * .52, R * .36][i]; let ringW = 0, padR = 0;
+  function curStep(k) { if (!ctx || !st.playing) return -1; const dur0 = 60 / st.bpm / 4, f = stepN - (nextT - ctx.currentTime) / dur0; return ((Math.floor(f) % ORB.len[k]) + ORB.len[k]) % ORB.len[k]; }
+  let frameN = 0;
+  function draw() {
+    if (!ORB.open) return; raf = requestAnimationFrame(draw); if (window.__eco && (frameN++ & 1)) return;
+    g.clearRect(0, 0, W, H); const now = performance.now();
+    ROWS.forEach(([k, nm, col], i) => {
+      const L = ORB.len[k], P = ORB.pat[k], r = ringR(i), cs = curStep(k), fl = Math.max(0, 1 - (now - (ORB.flash[k] || 0)) / 260);
+      for (let j = 0; j < L; j++) {
+        const a0 = -Math.PI / 2 + (j / L) * Math.PI * 2 + .012, a1 = -Math.PI / 2 + ((j + 1) / L) * Math.PI * 2 - .012, on = P[j] === 'x', here = j === cs;
+        g.beginPath(); g.arc(cx, cy, r, a0, a1); g.arc(cx, cy, r - ringW, a1, a0, true); g.closePath();
+        g.fillStyle = on ? col : (here ? 'rgba(255,255,255,.28)' : 'rgba(255,255,255,.07)'); g.globalAlpha = on ? (here ? 1 : .78) : 1; g.fill(); g.globalAlpha = 1;
+        if (on && here) { g.shadowColor = col; g.shadowBlur = 24; g.fill(); g.shadowBlur = 0; }
+      }
+      g.fillStyle = col; g.globalAlpha = .75; g.font = '600 11px system-ui'; g.fillText(nm + ' ' + L, cx + 4, cy - r + 10 - (ringW > 20 ? 0 : 0)); g.globalAlpha = 1;
+    });
+    // Mitte = Pad
+    const px = st.px == null ? .5 : st.px, py = st.py == null ? .5 : st.py, e = 1 - py, pulse = st.playing ? (1 + .06 * Math.sin(now / 120)) : 1;
+    const gr = g.createRadialGradient(cx, cy, 2, cx, cy, padR * pulse); gr.addColorStop(0, 'rgba(0,229,255,' + (.25 + .5 * e) + ')'); gr.addColorStop(1, 'rgba(120,60,255,.08)');
+    g.beginPath(); g.arc(cx, cy, padR * pulse, 0, 7); g.fillStyle = gr; g.fill(); g.strokeStyle = 'rgba(0,229,255,.5)'; g.stroke();
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(cx + (px - .5) * padR * 1.5, cy + (py - .5) * padR * 1.5, 7, 0, 7); g.fill();
+    $o('ob-name').textContent = (STYLES[st.style] ? STYLES[st.style].name : '') + ' · ' + Math.round(st.bpm) + ' BPM' + (ORB.on && Object.values(ORB.len).some(v => v !== 16) ? ' · Polyrhythmus' : '');
+  }
+  /* Eingabe */
+  let paint = null, padDrag = false;
+  function hitAt(x, y) { const dx = x - cx, dy = y - cy, d = Math.hypot(dx, dy); if (d < padR) return { pad: true, dx, dy }; for (let i = 0; i < ROWS.length; i++) { const r = ringR(i); if (d <= r + 2 && d >= r - ringW - 2) { const k = ROWS[i][0], L = ORB.len[k]; let a = Math.atan2(dy, dx) + Math.PI / 2; if (a < 0) a += Math.PI * 2; return { k, j: Math.min(L - 1, Math.floor(a / (Math.PI * 2) * L)) }; } } return null; }
+  function setCell(k, j, v) { const P = ORB.pat[k].split(''); if (P[j] === v) return; P[j] = v; ORB.pat[k] = P.join(''); ORB.on = true; }
+  cv.addEventListener('pointerdown', e => { const h = hitAt(e.clientX, e.clientY); if (!h) return; try { cv.setPointerCapture(e.pointerId); } catch (x) {} if (h.pad) { padDrag = true; padMove(e); } else { paint = ORB.pat[h.k][h.j] === 'x' ? '.' : 'x'; setCell(h.k, h.j, paint); } });
+  cv.addEventListener('pointermove', e => { if (padDrag) return padMove(e); if (!paint) return; const h = hitAt(e.clientX, e.clientY); if (h && !h.pad) setCell(h.k, h.j, paint); });
+  const up = () => { paint = null; padDrag = false; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  function padMove(e) { const dx = (e.clientX - cx) / (padR * 1.5) + .5, dy = (e.clientY - cy) / (padR * 1.5) + .5; setPad(Math.max(0, Math.min(1, dx)), Math.max(0, Math.min(1, dy))); }
+  /* Knöpfe */
+  function open() { ORB.open = true; root.classList.add('on'); size(); loadPatsIfNew(); cancelAnimationFrame(raf); draw(); paintBtns(); }
+  let firstLoad = true; function loadPatsIfNew() { if (firstLoad) { loadPats(); firstLoad = false; } ORB.on = true; }
+  function close() { ORB.open = false; root.classList.remove('on'); cancelAnimationFrame(raf); }
+  function paintBtns() { $o('ob-pl').textContent = st.playing ? '■' : '▶'; $o('ob-en').classList.toggle('sel', !!document.getElementById('en-on') && document.getElementById('en-on').classList.contains('sel')); }
+  $o('ob-x').onclick = close;
+  $o('ob-pl').onclick = () => { if (st.playing) stop(); else play(); paintBtns(); };
+  const bpmSet = d => { st.bpm = Math.max(60, Math.min(200, Math.round(st.bpm) + d)); const s = document.getElementById('bpm-slider'); if (s) s.value = st.bpm; const v = document.getElementById('bpm-val'); if (v) v.textContent = st.bpm; };
+  $o('ob-bm').onclick = () => bpmSet(-4); $o('ob-bp').onclick = () => bpmSet(4);
+  const skeys = () => Object.keys(STYLES).filter(k => !/^x_/.test(k));
+  function cyc(d) { const ks = skeys(), i = ks.indexOf(st.style), n = ks[(i + d + ks.length * 2) % ks.length]; setStyle(n, false); loadPats(); }
+  $o('ob-s1').onclick = () => cyc(-1); $o('ob-s2').onclick = () => cyc(1);
+  $o('ob-eu').onclick = () => { ROWS.forEach(([k], i) => { const L = ORB.len[k], hits = [Math.round(L / 4), Math.round(L / 4) + (Math.random() < .5 ? 0 : 1), Math.round(L * .6), Math.max(2, Math.round(L / 3)), Math.max(1, Math.round(L / 5))][i]; let p = euclid(Math.max(1, hits), L); const rot = Math.floor(Math.random() * L); p = p.slice(rot) + p.slice(0, rot); ORB.pat[k] = p; }); ORB.on = true; };
+  $o('ob-pre').onchange = e => { setLens(PRESETS[e.target.value]); ORB.on = true; };
+  $o('ob-en').onclick = () => { const b = document.getElementById('en-on'); if (b) b.click(); setTimeout(paintBtns, 50); };
+  $o('ob-nm').onclick = () => { ORB.on = false; ROWS.forEach(([k]) => { ORB.len[k] = 16; }); $o('ob-pre').selectedIndex = 0; loadPats(); };
+  addEventListener('resize', () => { if (ORB.open) size(); });
+  /* Einstiegsknöpfe */
+  const mk = () => { const b = document.createElement('button'); b.textContent = '🌌 Orbit-Ansicht'; b.style.cssText = 'min-height:44px;width:100%;margin-top:8px;border-radius:12px;font-weight:700'; b.addEventListener('click', e => { e.stopPropagation(); const pop = document.getElementById('pop'); if (pop) pop.classList.remove('on', 'open', 'show'); open(); }); return b; };
+  const pop = document.getElementById('pop'); if (pop) pop.appendChild(mk());
+  const rev = document.querySelector('#c-rev .cbody'); if (rev) rev.insertBefore(mk(), rev.firstChild);
+  const fab = document.createElement('button'); fab.textContent = '🌌'; fab.title = 'Orbit-Ansicht'; fab.style.cssText = 'position:fixed;right:10px;top:max(10px,env(safe-area-inset-top));z-index:9000;width:46px;height:46px;border-radius:23px;border:1px solid #2f3852;background:rgba(20,26,45,.9);color:#fff;font-size:1.3rem'; fab.addEventListener('click', open); document.body.appendChild(fab);
+  if (location.hash === '#orbit') setTimeout(open, 600);
+  window.__orbit = { ORB, open, close, euclid, setLens };
 })();
 
 </script>
