@@ -270,7 +270,7 @@ button:disabled{ box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 2px 0 rgba(0
   </div>
   <div class="viz" id="viz"></div>
 </header>
-<div id="topbar" style="display:flex;gap:8px;align-items:center;margin:0 0 6px;"><a id="btn-hub" href="hub/" style="flex:1;padding:8px;border-radius:12px;font-weight:700;font-size:.85rem;text-align:center;text-decoration:none;color:#04121a;background:var(--accent);">🧭 Alle Apps (Hub)</a><script>if (window.top !== window.self) document.getElementById('btn-hub').style.display = 'none';</script><button id="btn-reload" style="flex:1;padding:8px;border-radius:12px;font-weight:700;font-size:.85rem;">🔄 Neueste Version laden</button><span style="font-size:.7rem;color:var(--muted);white-space:nowrap;">Version 147</span></div>
+<div id="topbar" style="display:flex;gap:8px;align-items:center;margin:0 0 6px;"><a id="btn-hub" href="hub/" style="flex:1;padding:8px;border-radius:12px;font-weight:700;font-size:.85rem;text-align:center;text-decoration:none;color:#04121a;background:var(--accent);">🧭 Alle Apps (Hub)</a><script>if (window.top !== window.self) document.getElementById('btn-hub').style.display = 'none';</script><button id="btn-reload" style="flex:1;padding:8px;border-radius:12px;font-weight:700;font-size:.85rem;">🔄 Neueste Version laden</button><span style="font-size:.7rem;color:var(--muted);white-space:nowrap;">Version 148</span></div>
 <div class="tr">
   <button id="btn-play" class="play-btn">▶ PLAY</button>
   <button id="btn-newhit">🎲 Shuffle</button>
@@ -4879,7 +4879,7 @@ try { if (!STYLES[st.style]) setStyle('dance'); } catch (e) {}
   }
 
   /* ---- 4) Einfach-Modus: Profi-Karten verstecken ---- */
-  const PRO = ['c-sliders', 'c-notes', 'c-remix', 'c-sing', 'c-jam', 'c-band', 'c-bbox', 'c-evo', 'c-check', 'c-proj', 'c-song'];
+  const PRO = ['c-sliders', 'c-notes', 'c-remix', 'c-sing', 'c-jam', 'c-band', 'c-bbox', 'c-evo', 'c-check', 'c-proj'];
   function markPro() {
     PRO.forEach(id => { const e = $1(id); if (e && !e.classList.contains('easy-only')) e.classList.add('pro'); });
     applyView();
@@ -4888,6 +4888,62 @@ try { if (!STYLES[st.style]) setStyle('dance'); } catch (e) {}
   markPro(); setTimeout(() => { markPro(); addHelp(); }, 800); addHelp();
   applyCfg();
   window.addEventListener('scroll', () => { tip.classList.remove('on'); }, { passive: true });
+})();
+
+/* ---------- v148: Layout – echte Reiter, Zuletzt benutzt ---------- */
+(function tabsplit() {
+  const css = document.createElement('style');
+  css.textContent = `
+  .card.th, .sec.th, .sg.th { display: none !important; }
+  #recent { display: none; gap: 6px; align-items: center; flex-wrap: wrap; margin: 4px 0 6px; font-size: .75rem; color: var(--muted); }
+  #recent.on { display: flex; }
+  #recent button { min-height: 34px; padding: 0 12px; border-radius: 18px; font-size: .78rem; background: #1a2133; border: 1px solid #2f3852; color: #dfe6f5; }
+  @media (min-width: 1000px) { #pbar { max-width: 1100px !important; } body.tl #tabs { max-width: 1100px !important; } }
+  `;
+  document.head.appendChild(css);
+  const ASSIGN = [['c-five', 'play'], ['c-own', 'play'], ['c-band', 'play'], ['c-check', 'song'], ['c-pin', 'save']];
+  ASSIGN.forEach(([id, t]) => { const c = document.getElementById(id); if (c && !c.dataset.tab) c.dataset.tab = t; });
+  let shown = lsGet('musify-tabshown'); if (!TABS.includes(shown)) shown = 'play';
+  function secOf(el) { let p = el.previousElementSibling; while (p) { if (p.classList.contains('sec')) return p.dataset.sec; p = p.previousElementSibling; } return null; }
+  function apply() {
+    document.querySelectorAll('.card[data-tab]').forEach(c => { const t = c.dataset.tab; c.classList.toggle('th', TABS.includes(t) && t !== shown); });
+    document.querySelectorAll('.sec[data-sec]').forEach(s => s.classList.toggle('th', s.dataset.sec !== shown));
+    document.querySelectorAll('.sg').forEach(g => { const t = secOf(g); g.classList.toggle('th', !!t && t !== shown); });
+    document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.go === shown));
+    UI.tab = shown;
+    const vis = [...document.querySelectorAll('.card[data-tab="' + shown + '"]')].filter(c => !c.classList.contains('off'));
+    let h = document.getElementById('tabhint');
+    if (!h) { h = document.createElement('div'); h.id = 'tabhint'; h.className = 'card'; h.style.cssText = 'padding:14px;text-align:center'; h.innerHTML = '<div style="margin-bottom:10px">Hier gibt es nur Profi-Werkzeuge.</div>'; const bt = document.createElement('button'); bt.textContent = '🛠 Profi einschalten'; bt.addEventListener('click', () => { setMode(false); applyView(); }); h.appendChild(bt); document.getElementById('recent').after(h); }
+    h.style.display = vis.length ? 'none' : 'block';
+  }
+  const _av = applyView; applyView = function () { _av(); apply(); };
+  const _setTab = setTab;
+  setTab = function (t) { if (!TABS.includes(t)) return; shown = t; lsSet('musify-tabshown', t); apply(); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+  markActive = function () { UI.tab = shown; document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.go === shown)); };
+  function reveal(el) {
+    const c = el && el.closest && el.closest('.card[data-tab]'); if (c && TABS.includes(c.dataset.tab) && c.dataset.tab !== shown) { shown = c.dataset.tab; lsSet('musify-tabshown', shown); apply(); }
+    const s = el && el.closest && el.closest('.sg'); if (s) { const t = secOf(s); if (t && TABS.includes(t) && t !== shown) { shown = t; lsSet('musify-tabshown', shown); apply(); } }
+  }
+  const _sv = Element.prototype.scrollIntoView;
+  Element.prototype.scrollIntoView = function (a) { try { reveal(this); } catch (e) {} return _sv.call(this, a); };
+
+  /* Zuletzt benutzt */
+  const rc = document.createElement('div'); rc.id = 'recent'; const cbar = document.getElementById('cbar'); (cbar || document.getElementById('regtop') || document.body.firstChild).after(rc);
+  let rec = []; try { rec = JSON.parse(lsGet('musify-recent') || '[]'); } catch (e) {}
+  function lbl(c) { const l = c.querySelector(':scope > .label'); if (!l) return c.id; const f = l.firstElementChild ? l.firstElementChild.textContent : l.childNodes[0].textContent; return (f || l.textContent).replace(/[?ⓘ▾▸]/g, '').trim().slice(0, 18); }
+  function paintRec() {
+    rc.textContent = ''; const items = rec.map(id => document.getElementById(id)).filter(Boolean).slice(0, 4);
+    rc.classList.toggle('on', items.length > 0); if (!items.length) return;
+    const s = document.createElement('span'); s.textContent = 'Zuletzt:'; rc.appendChild(s);
+    items.forEach(c => { const b = document.createElement('button'); b.textContent = lbl(c); b.addEventListener('click', () => { try { setOpen(c, true); } catch (e) {} c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }); rc.appendChild(b); });
+  }
+  document.addEventListener('click', e => {
+    const c = e.target.closest && e.target.closest('.card[data-tab]'); if (!c || !c.id || c.dataset.tab === 'regler') return;
+    if (rec[0] === c.id) return; rec = [c.id].concat(rec.filter(x => x !== c.id)).slice(0, 4); lsSet('musify-recent', JSON.stringify(rec)); paintRec();
+  }, true);
+  paintRec(); apply();
+  let tmr = null; new MutationObserver(() => { clearTimeout(tmr); tmr = setTimeout(() => { apply(); paintRec(); }, 250); }).observe(document.body, { childList: true });
+  setTimeout(apply, 1200);
 })();
 
 </script>
